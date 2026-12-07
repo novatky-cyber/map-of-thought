@@ -1,0 +1,17 @@
+{
+  "name": "Map of Thought",
+  "short_name": "Map of Thought",
+  "description": "21の軸で自分の思想を地図にし、255人の思想家から近い人・遠い人を探す診断。回答はこの端末の中だけに保存されます。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ecebe5",
+  "theme_color": "#ecebe5",
+  "lang": "ja",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any"}
+  ]
+}

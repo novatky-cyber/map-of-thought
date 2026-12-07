@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Map of Thought">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ecebe5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+<meta name="description" content="21の軸で自分の思想を地図にし、255人の思想家から近い人・遠い人を探す診断。回答はこの端末の中だけに保存されます。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Map of Thought</title>
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+</head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=Zen+Old+Mincho:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: アイボリーの紙に墨。古典の絵を現代のフィルム写真として扱う編集デザイン。
+   読み物（トップ・結果）は最大1120pxの非対称グリッド、回答は680pxの一列。 */
+:root {
+  --paper: #ecebe5;
+  --sheet: #f5f4f0;
+  --ink: #161615;
+  --ink-soft: #464540;
+  --muted: #7a776f;
+  --line: #c8c4ba;
+  --wash: #e1ded6;
+  --shu: #b3432c;
+  --shu-wash: #eedbd3;
+  --bar-ink: #161615;
+  --img: none;
+  --grain: .07;
+  --latin: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --mincho: "Zen Old Mincho", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --gothic: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #121211; --sheet: #1b1b19; --ink: #ebe8e1; --ink-soft: #c4c1b9; --muted: #8e8b82;
+  --line: #2f2e2b; --wash: #23221f; --shu: #df7a61; --shu-wash: #36231e; --bar-ink: #d9d5cc;
+  --img: brightness(.86) contrast(1.06); --grain: .05; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #121211; --sheet: #1b1b19; --ink: #ebe8e1; --ink-soft: #c4c1b9; --muted: #8e8b82;
+  --line: #2f2e2b; --wash: #23221f; --shu: #df7a61; --shu-wash: #36231e; --bar-ink: #d9d5cc;
+  --img: brightness(.86) contrast(1.06); --grain: .05; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--gothic); font-size: 15px; line-height: 1.85; padding-inline: 16px; padding-block: 0 72px; -webkit-font-smoothing: antialiased; }
+/* 紙の粒子 */
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: var(--grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.wrap { max-width: 1120px; margin: 0 auto; }
+.col { max-width: 680px; margin: 0 auto; }
+h1, h2, h3 { font-weight: 500; margin: 0; text-wrap: balance; }
+figure { margin: 0; }
+img { display: block; max-width: 100%; height: auto; filter: var(--img); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--shu); outline-offset: 3px; }
+.mono { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; line-height: 1.55; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.lat { font-family: var(--latin); }
+
+/* 上部バー */
+.bar { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: baseline; padding-block: 18px; }
+.brand { font-family: var(--latin); font-size: 15px; letter-spacing: .02em; color: var(--ink); white-space: nowrap; }
+.brand b { font-weight: 500; }
+.brand span { color: var(--muted); }
+.bar .mid { color: var(--muted); }
+#topinfo { justify-self: end; text-align: right; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+@media (max-width: 560px) { .bar { grid-template-columns: 1fr auto; } .bar .mid { display: none; } }
+
+/* ボタン：テキストリンク風と塗り */
+.go { background: none; border: 0; padding: 0; font-family: var(--latin); font-size: 17px; color: var(--ink); display: inline-flex; gap: 8px; align-items: baseline; border-bottom: 1px solid currentColor; line-height: 1.4; }
+.go::before { content: "↘"; color: var(--shu); }
+.go:hover { color: var(--shu); }
+.go.sm { font-size: 14px; }
+.go.plain::before { content: none; }
+.btn { border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 11px 24px; border-radius: 0; font-family: var(--latin); font-size: 15px; letter-spacing: .01em; }
+.btn:disabled { opacity: .3; cursor: default; }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.shu { background: var(--shu); border-color: var(--shu); color: #fff; }
+.btn.sm { padding: 6px 14px; font-size: 13px; }
+
+/* 見出し：番号＋欧文＋和文 */
+.shead { display: grid; grid-template-columns: 70px 1fr; gap: 0 16px; align-items: end; padding-block: 0 22px; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
+.shead .no { color: var(--muted); padding-bottom: 8px; }
+.shead h2 { font-family: var(--latin); font-size: clamp(34px, 6.4vw, 60px); line-height: 1; letter-spacing: -.025em; }
+.shead .ja { grid-column: 2; font-family: var(--mincho); font-size: 15px; color: var(--ink-soft); margin-top: 8px; }
+@media (max-width: 560px) { .shead { grid-template-columns: 1fr; } .shead .ja { grid-column: 1; } }
+
+/* ---------- トップ ---------- */
+.hero { padding-block: clamp(40px, 9vw, 110px) 28px; display: grid; gap: 18px; }
+.hero .big { font-family: var(--latin); font-weight: 400; font-size: clamp(64px, 15.5vw, 176px); line-height: .86; letter-spacing: -.045em; }
+.hero .rule { border-top: 1px solid var(--ink); margin-top: 4px; }
+.hero .under { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+.hero .sub { font-family: var(--latin); font-size: clamp(22px, 3.4vw, 34px); letter-spacing: -.015em; line-height: 1.15; }
+.hero .ja { font-family: var(--mincho); font-size: clamp(18px, 2.6vw, 24px); margin-top: 10px; }
+.hero .index { display: grid; grid-template-columns: auto auto; gap: 2px 14px; color: var(--ink-soft); }
+.hero .index span:nth-child(odd) { color: var(--muted); }
+
+.plate { margin-block: 26px 0; }
+.plate .capbar { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: end; padding-block: 0 14px; }
+.plate .capbar .r { text-align: right; }
+.seal2 { display: inline-grid; place-items: center; border: 1px solid var(--ink); padding: 4px 8px 3px; font-family: var(--latin); font-weight: 500; font-size: 12px; letter-spacing: .04em; text-align: left; line-height: 1.2; background: var(--ink); color: var(--paper); }
+.plate img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+@media (max-width: 560px) { .plate .capbar { grid-template-columns: 1fr 1fr; } .plate .capbar .c { display: none; } }
+
+.about { display: grid; grid-template-columns: 1fr 1.25fr; gap: 32px; padding-block: 64px 72px; align-items: start; }
+.about p { margin: 0; }
+.about .ja { font-size: 14px; color: var(--ink-soft); max-width: 30em; }
+.about .en { font-family: var(--latin); font-size: clamp(20px, 2.6vw, 28px); line-height: 1.3; letter-spacing: -.01em; text-align: right; }
+@media (max-width: 720px) { .about { grid-template-columns: 1fr; } .about .en { text-align: left; order: -1; } }
+
+.begin { padding-block: 8px 40px; }
+.name { display: grid; grid-template-columns: 70px minmax(0, 420px); gap: 6px 16px; align-items: center; margin-bottom: 44px; }
+.name label { color: var(--muted); }
+.name input { font-family: var(--latin); font-size: 22px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); width: 100%; border-radius: 0; }
+.name input::placeholder { color: var(--muted); opacity: .55; font-size: 17px; }
+.name .hint, .name .err { grid-column: 2; font-size: 12px; }
+.name .hint { color: var(--muted); }
+.name .err { color: var(--shu); min-height: 1.2em; }
+@media (max-width: 560px) { .name { grid-template-columns: 1fr; } .name .hint, .name .err { grid-column: 1; } }
+.modes { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+.mode { padding: 26px 26px 30px 0; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.mode + .mode { border-left: 1px solid var(--line); padding-left: 26px; }
+.mode .head { display: flex; gap: 14px; align-items: baseline; }
+.mode .head .mono { color: var(--muted); }
+.mode h3 { font-family: var(--latin); font-size: clamp(40px, 6vw, 64px); line-height: .95; letter-spacing: -.03em; }
+.mode .jp { font-family: var(--mincho); font-size: 16px; }
+.mode .stats { color: var(--ink-soft); display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 0 22px; }
+.mode p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.mode ul { margin: 0; padding-left: 1.1em; font-size: 13px; color: var(--ink-soft); }
+.mode .acts { display: flex; gap: 18px; flex-wrap: wrap; align-items: baseline; margin-top: 6px; }
+.mode .resume { font-size: 12px; color: var(--muted); }
+@media (max-width: 720px) { .modes { grid-template-columns: 1fr; } .mode + .mode { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; } }
+.samples { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: baseline; padding-block: 22px 0; border-top: 1px solid var(--line); }
+.samples .mono { color: var(--muted); }
+
+.gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px 22px; padding-block: 8px 20px; }
+.tile { display: grid; gap: 10px; min-width: 0; }
+.tile img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.tile .t { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.tile .t b { font-family: var(--latin); font-weight: 500; font-size: 22px; letter-spacing: -.01em; }
+.tile .t .mono { color: var(--muted); }
+.tile .q { font-family: var(--mincho); font-size: 15px; }
+.tile .axes { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.tile .cap { color: var(--muted); font-size: 10px; }
+@media (max-width: 720px) { .gallery { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 420px) { .gallery { grid-template-columns: 1fr; } }
+.foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 40px 0; margin-top: 50px; border-top: 1px dotted var(--line); color: var(--muted); }
+
+/* ---------- 回答 ---------- */
+.prog { position: sticky; top: env(safe-area-inset-top, 0px); background: var(--paper); padding-block: 12px 10px; z-index: 5; }
+.prog-row { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 8px; gap: 8px; }
+.track { height: 2px; background: var(--line); overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--shu); transition: width .3s; }
+.q { padding-block: 30px; border-bottom: 1px solid var(--line); transition: opacity .2s; }
+.q.done { opacity: .45; }
+.q.done:hover, .q.done:focus-within { opacity: 1; }
+.q .qn { color: var(--muted); text-align: center; margin-bottom: 6px; }
+.q p { margin: 0 0 18px; font-size: 17px; text-align: center; text-wrap: pretty; line-height: 1.75; }
+.scale { display: flex; align-items: center; justify-content: center; gap: clamp(6px, 2.4vw, 16px); }
+.scale-lbl { font-size: 12px; width: 6.5em; color: var(--muted); }
+.scale-lbl.l { text-align: right; }
+.dots { display: contents; }
+.dot { border-radius: 50%; border: 1.5px solid var(--c); background: transparent; padding: 0; flex: none; transition: background .15s, transform .15s; }
+.dot:hover { background: color-mix(in srgb, var(--c) 18%, transparent); }
+.dot[aria-pressed="true"] { background: var(--c); transform: scale(1.05); }
+.dot.s3 { width: 44px; height: 44px; } .dot.s2 { width: 36px; height: 36px; } .dot.s1 { width: 29px; height: 29px; } .dot.s0 { width: 23px; height: 23px; }
+@media (max-width: 460px) {
+  .scale { gap: 5px; flex-wrap: wrap; }
+  .scale-lbl { width: auto; order: 2; flex: 1 1 40%; }
+  .scale-lbl.l { text-align: left; } .scale-lbl.r { text-align: right; }
+  .dots { order: 1; flex: 1 1 100%; display: flex; justify-content: space-between; align-items: center; }
+  .dot.s3 { width: 40px; height: 40px; } .dot.s2 { width: 33px; height: 33px; } .dot.s1 { width: 27px; height: 27px; }
+}
+.dil { padding-block: 24px; border-bottom: 1px solid var(--line); display: grid; gap: 12px; }
+.dil p { margin: 0; font-size: 16px; }
+.dil .mono { color: var(--muted); }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choice { border: 1px solid var(--line); background: var(--sheet); padding: 14px 12px; text-align: center; }
+.choice[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.free { display: grid; gap: 8px; padding-block: 20px; }
+.free label { font-size: 15px; }
+.free .mono { color: var(--muted); }
+textarea { width: 100%; min-height: 120px; border: 1px solid var(--line); padding: 12px 14px; background: var(--sheet); color: var(--ink); font: inherit; font-size: 15px; resize: vertical; border-radius: 0; }
+.count { color: var(--muted); text-align: right; }
+.nav { display: flex; justify-content: space-between; gap: 12px; padding-block: 30px 0; }
+.lead-note { margin: 22px 0 0; font-size: 13px; color: var(--muted); }
+
+/* ---------- 作成中 ---------- */
+.analyzing { padding-block: 48px 40px; display: grid; grid-template-columns: minmax(0, 320px) 1fr; gap: 36px; align-items: end; }
+.analyzing figure { margin: 0; display: grid; gap: 8px; }
+.analyzing figure img { aspect-ratio: 1; object-fit: cover; animation: breathe 6s ease-in-out infinite; }
+.analyzing h2 { font-family: var(--latin); font-size: clamp(36px, 6vw, 58px); line-height: 1; letter-spacing: -.03em; }
+.analyzing .ja { font-family: var(--mincho); font-size: 17px; margin: 10px 0 14px; }
+.analyzing > div { display: grid; gap: 6px; }
+@keyframes breathe { 50% { opacity: .72; } }
+.steps { list-style: none; padding: 0; margin: 8px 0 18px; display: grid; gap: 4px; color: var(--muted); }
+.steps li.ok { color: var(--ink); } .steps li.ok::before { content: "✓ "; color: var(--shu); }
+@media (max-width: 640px) { .analyzing { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .analyzing figure img { animation: none; } .track i { transition: none; } }
+
+/* ---------- 結果 ---------- */
+.res-cover { padding-block: 44px 56px; display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: start; }
+.res-cover .txt { display: grid; gap: 16px; min-width: 0; }
+.res-cover .who { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); }
+.res-cover .who .badge { color: var(--shu); }
+.res-cover .en { font-family: var(--latin); font-size: 15px; color: var(--ink-soft); }
+.res-cover h1 { font-family: var(--mincho); font-weight: 700; font-size: clamp(32px, 5.4vw, 54px); line-height: 1.3; }
+.res-cover .sub { font-family: var(--mincho); font-size: 18px; border-left: 2px solid var(--shu); padding-left: 14px; }
+.res-cover p { margin: 0; white-space: pre-line; }
+.res-cover figure { margin: 0; display: grid; gap: 8px; position: sticky; top: 20px; }
+.res-cover figure img { aspect-ratio: 4 / 5; object-fit: cover; width: 100%; }
+@media (max-width: 820px) { .res-cover { grid-template-columns: 1fr; } .res-cover figure { position: static; order: -1; max-width: 420px; } }
+.traits { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; margin-top: 8px; }
+.traits div { border-top: 1px solid var(--ink); padding-top: 10px; min-width: 0; }
+.traits b { display: block; font-family: var(--mincho); font-size: 16px; font-weight: 700; }
+.traits span { font-size: 13px; color: var(--muted); line-height: 1.6; display: block; }
+.note-box { background: var(--shu-wash); padding: 12px 14px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sec { padding-block: 64px 10px; }
+.sec .lead { margin: -8px 0 22px; font-size: 13px; color: var(--muted); max-width: 46em; }
+.band { margin-block: 56px 0; display: grid; gap: 10px; }
+.band img { width: 100%; aspect-ratio: 21 / 8; object-fit: cover; }
+.band .capbar { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--muted); }
+
+.axis-dom { font-family: var(--latin); font-size: 13px; color: var(--shu); letter-spacing: .04em; margin: 22px 0 6px; display: flex; gap: 10px; align-items: baseline; }
+.axis-dom span { font-family: var(--mincho); color: var(--ink-soft); }
+.axrow { display: grid; grid-template-columns: 1fr minmax(140px, 280px) 1fr; gap: 2px 14px; align-items: center; padding-block: 5px; font-size: 13px; }
+.axrow .l { grid-column: 1; grid-row: 2; text-align: right; } .axrow .bar2 { grid-column: 2; grid-row: 2; } .axrow .r { grid-column: 3; grid-row: 2; }
+.axrow .on { color: var(--ink); font-weight: 500; } .axrow .off { color: var(--muted); }
+.axname { grid-column: 2; grid-row: 1; text-align: center; font-size: 11px; color: var(--muted); font-family: var(--mono); letter-spacing: .03em; }
+.bar2 { position: relative; height: 10px; background: var(--wash); }
+.bar2::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.bar2 i { position: absolute; top: 0; bottom: 0; background: var(--bar-ink); }
+.bar2 i.strong { background: var(--shu); } .bar2 i.weak { opacity: .3; }
+.hes { color: var(--shu); margin-left: 4px; }
+@media (max-width: 460px) {
+  .axrow { grid-template-columns: 1fr 1fr; }
+  .axname { grid-column: 1 / -1; grid-row: 1; }
+  .axrow .l { grid-column: 1; grid-row: 2; text-align: left; } .axrow .r { grid-column: 2; grid-row: 2; text-align: right; }
+  .axrow .bar2 { grid-column: 1 / -1; grid-row: 3; }
+}
+.legend { font-size: 12px; color: var(--muted); margin-top: 14px; }
+.dom-card { padding-block: 26px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 150px 1fr; gap: 26px; }
+.dom-card:first-of-type { border-top: 0; padding-top: 0; }
+.dom-card figure { margin: 0; display: grid; gap: 6px; }
+.dom-card figure img { aspect-ratio: 4 / 5; object-fit: cover; }
+.dom-card figure .mono { font-size: 9.5px; color: var(--muted); }
+.dom-card > div { display: grid; gap: 10px; min-width: 0; align-content: start; }
+.dom-card h3 { font-family: var(--latin); font-size: 28px; letter-spacing: -.015em; line-height: 1; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.dom-card h3 span { font-family: var(--mincho); font-size: 16px; color: var(--ink-soft); }
+@media (max-width: 600px) { .dom-card { grid-template-columns: 90px 1fr; gap: 16px; } .dom-card h3 { font-size: 22px; } }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; border: 1px solid var(--line); padding: 1px 8px; }
+.dom-card p { margin: 0; }
+.axnotes { display: grid; gap: 10px; margin: 4px 0; }
+.axnote { display: grid; grid-template-columns: 8em 1fr; gap: 12px; font-size: 14px; padding-top: 10px; border-top: 1px dotted var(--line); }
+.axnote b { font-weight: 500; }
+.axnote .meta { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; }
+.axnote > span { min-width: 0; }
+@media (max-width: 600px) { .dom-card .axnotes, .dom-card .near { grid-column: 1 / -1; } .axnote { grid-template-columns: 1fr; gap: 0; } }
+.near { font-size: 13px; display: flex; gap: 6px 16px; flex-wrap: wrap; }
+.near .h { color: var(--shu); }
+.kw { color: var(--muted); }
+.match { display: grid; grid-template-columns: 110px 1fr; gap: 22px; padding-block: 30px; border-top: 1px solid var(--line); }
+.match:first-of-type { border-top: 0; padding-top: 0; }
+.rank { font-family: var(--latin); font-size: clamp(56px, 9vw, 96px); line-height: .8; letter-spacing: -.05em; color: var(--ink); }
+.rank.far { color: var(--muted); }
+.match > div { min-width: 0; display: grid; gap: 10px; }
+.match h3 { font-family: var(--mincho); font-weight: 700; font-size: 24px; }
+.match .meta { color: var(--muted); }
+.bio { color: var(--ink-soft); font-size: 14px; margin: 0; border-left: 1px solid var(--ink); padding: 2px 0 2px 14px; }
+.bio .kwl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+dl.sd { display: grid; grid-template-columns: 7em 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
+dl.sd dt { color: var(--shu); font-size: 13px; } dl.sd dd { margin: 0; min-width: 0; }
+@media (max-width: 600px) { .match { grid-template-columns: 1fr; gap: 6px; } dl.sd { grid-template-columns: 1fr; gap: 0; } dl.sd dd { margin-bottom: 8px; } }
+.calc { font-size: 12px; color: var(--muted); }
+.ten { border-top: 1px solid var(--ink); padding: 14px 0 18px; display: grid; gap: 6px; }
+.ten.h { border-top-style: dashed; }
+.ten h3 { font-family: var(--mincho); font-weight: 700; font-size: 18px; }
+.ten p { margin: 0; }
+.ten .qq { font-family: var(--mincho); color: var(--shu); }
+.vals { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; margin-bottom: 30px; }
+.val { display: grid; gap: 4px; border-top: 1px solid var(--ink); padding-top: 10px; }
+.val .mono { color: var(--muted); }
+.val b { font-family: var(--mincho); font-size: 18px; }
+.val span { font-size: 13.5px; color: var(--ink-soft); }
+.subh { font-family: var(--latin); font-size: 20px; letter-spacing: -.01em; margin: 6px 0 14px; display: flex; gap: 12px; align-items: baseline; }
+.subh span { font-family: var(--mincho); font-size: 14px; color: var(--ink-soft); }
+ol.deep { padding: 0; margin: 0; list-style: none; counter-reset: q; display: grid; gap: 0; }
+ol.deep li { counter-increment: q; display: grid; grid-template-columns: 48px 1fr; gap: 12px; padding-block: 12px; border-top: 1px dotted var(--line); font-family: var(--mincho); font-size: 16px; }
+ol.deep li::before { content: counter(q, decimal-leading-zero); font-family: var(--mono); font-size: 11px; color: var(--muted); padding-top: 4px; }
+.export { display: grid; gap: 16px; }
+.export .row { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.status { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+.copybox { width: 100%; min-height: 160px; font-size: 12px; }
+.howto { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.howto li { border-top: 1px solid var(--line); padding-top: 10px; font-size: 13.5px; color: var(--ink-soft); }
+.howto li .mono { display: block; color: var(--muted); margin-bottom: 4px; }
+@media (max-width: 640px) { .howto { grid-template-columns: 1fr; } }
+details { border-top: 1px solid var(--line); padding-top: 12px; }
+details summary { cursor: pointer; color: var(--ink-soft); font-size: 14px; }
+.log-wrap { overflow-x: auto; }
+table.log { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+table.log td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.log td.n { color: var(--muted); white-space: nowrap; font-family: var(--mono); font-size: 11px; }
+table.log td.a { white-space: nowrap; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px 24px; margin-top: 14px; }
+.person { font-size: 13.5px; border-top: 1px dotted var(--line); padding-top: 8px; }
+.person b { font-family: var(--mincho); font-size: 15px; }
+.person .meta { display: block; color: var(--muted); }
+.person p { margin: 4px 0 0; color: var(--ink-soft); }
+
+/* 解説文の手動作成（ホーム画面アプリ版） */
+.manual { border: 1px solid var(--line); background: var(--sheet); padding: 18px 18px 20px; margin: 22px 0 0; display: grid; gap: 14px; }
+.manual h3 { margin: 0; font-family: var(--mincho); font-weight: 500; font-size: 19px; }
+.manual p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.manual ol.msteps { margin: 0; padding-left: 1.3em; font-size: 14px; display: grid; gap: 4px; }
+.manual .part { border-top: 1px dotted var(--line); padding-top: 12px; display: grid; gap: 8px; }
+.manual .part b { font-weight: 500; }
+.manual .part.done b::after { content: "　✓ 読み込み済み"; color: var(--shu); font-weight: 400; font-size: 13px; }
+.manual textarea { width: 100%; min-height: 96px; font: 13px/1.5 var(--mono); padding: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 0; resize: vertical; }
+.manual .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.manual .merr { color: var(--shu); font-size: 13px; min-height: 1em; }
+</style>
+
+<div class="wrap">
+  <header class="bar"><span class="brand"><b>Map of Thought</b></span><span class="mono mid">21 Axes — Est. 2026</span><span id="topinfo" class="mono"></span></header>
+  <main id="app"></main>
+</div>
+
+<script>
+const D = {"axes":[{"id":"A1","dom":"世界・宇宙","name":"宇宙観","l":"秩序と目的のある宇宙","r":"偶然で無目的な宇宙"},{"id":"A2","dom":"世界・宇宙","name":"運命観","l":"運命・決定論","r":"自由意志"},{"id":"A3","dom":"世界・宇宙","name":"歴史観","l":"歴史は進歩する","r":"歴史は循環し、無常"},{"id":"A4","dom":"世界・宇宙","name":"自然観","l":"人間中心","r":"自然との一体"},{"id":"A5","dom":"知と真理","name":"真理観","l":"客観的な真理","r":"相対的・構成的な真理"},{"id":"A18","dom":"知と真理","name":"知の方法","l":"理性・論理・分析","r":"直観・身体・経験"},{"id":"A6","dom":"人間と自己","name":"人間観","l":"性善説","r":"性悪説"},{"id":"A7","dom":"人間と自己","name":"自己観","l":"独立した個","r":"関係の中の自己・無我"},{"id":"A8","dom":"人間と自己","name":"人生の意味","l":"意味は与えられている","r":"意味は自分で創る"},{"id":"A9","dom":"人間と自己","name":"主体と構造","l":"個人の意志","r":"構造・環境"},{"id":"A10","dom":"人間と自己","name":"死生観","l":"超越・死後がある","r":"自然主義"},{"id":"A19","dom":"愛と関係","name":"愛の本質","l":"求める愛（エロス）","r":"与える愛（アガペー）"},{"id":"A20","dom":"愛と関係","name":"愛の範囲","l":"近しい人への特別な愛","r":"万人への等しい愛"},{"id":"A21","dom":"愛と関係","name":"愛の成り立ち","l":"落ちるもの（感情・出会い）","r":"育てるもの（意志・約束）"},{"id":"A11","dom":"善と美","name":"倫理観","l":"結果で判断","r":"原理・義務で判断"},{"id":"A12","dom":"善と美","name":"幸福観","l":"達成と充足","r":"平静と足るを知る"},{"id":"A13","dom":"善と美","name":"美意識","l":"完全・調和の美","r":"不完全・儚さの美"},{"id":"A14","dom":"社会と政治","name":"経済観","l":"市場と自由競争","r":"再分配と平等"},{"id":"A15","dom":"社会と政治","name":"社会観","l":"伝統と秩序","r":"変革と個人の自由"},{"id":"A16","dom":"社会と政治","name":"国家観","l":"国家・共同体","r":"世界市民"},{"id":"A17","dom":"未来","name":"テクノロジー観","l":"技術楽観","r":"技術懐疑"}],"domains":["世界・宇宙","知と真理","人間と自己","愛と関係","善と美","社会と政治","未来"],"q":[{"no":1,"ax":"A1","text":"この世界には、人間が気づいていなくても何らかの目的や意図がある","dir":-1,"lite":true},{"no":2,"ax":"A1","text":"宇宙は、たまたま今の形になっただけで、そこに特別な意味はない","dir":1,"lite":true},{"no":3,"ax":"A1","text":"自然の法則があまりに精巧なのは、偶然とは思えない","dir":-1,"lite":true},{"no":4,"ax":"A1","text":"「すべての出来事には理由がある」という考えには違和感がある","dir":1,"lite":true},{"no":5,"ax":"A2","text":"人生の大きな出来事は、ある程度あらかじめ決まっていると感じる","dir":-1,"lite":true},{"no":6,"ax":"A2","text":"同じ状況に戻れたとしても、自分は別の選択をすることができたはずだ","dir":1,"lite":true},{"no":7,"ax":"A2","text":"人の選択は、生まれ持った性格や過去の経験でほぼ説明できる","dir":-1,"lite":true},{"no":8,"ax":"A2","text":"努力や決断で、人生の行き先は大きく変えられる","dir":1,"lite":true},{"no":9,"ax":"A3","text":"長い目で見れば、人類社会は良い方向に進歩してきた","dir":-1,"lite":true},{"no":10,"ax":"A3","text":"文明や国家は、栄えては衰えることを繰り返すものだ","dir":1,"lite":true},{"no":11,"ax":"A3","text":"今の時代の人は、昔の人より賢明な判断ができる","dir":-1,"lite":true},{"no":12,"ax":"A3","text":"どんなに確かに見えるものも、いずれ移ろい消えていく","dir":1,"lite":true},{"no":13,"ax":"A4","text":"自然は、人間が豊かに暮らすために上手に活用すべき資源だ","dir":-1,"lite":true},{"no":14,"ax":"A4","text":"人間の役に立たなくても、山や川や生き物にはそれ自体の価値がある","dir":1,"lite":true},{"no":15,"ax":"A4","text":"経済発展のためなら、ある程度の自然破壊はやむを得ない","dir":-1,"lite":true},{"no":16,"ax":"A4","text":"自然の中にいると、自分がその一部だと感じる","dir":1,"lite":true},{"no":17,"ax":"A5","text":"物事には、誰が見ても変わらない正しい答えがある","dir":-1,"lite":true},{"no":18,"ax":"A5","text":"「真実」は、見る人の立場や時代によって変わる","dir":1,"lite":true},{"no":19,"ax":"A5","text":"意見が対立しても、事実と論理を突き詰めれば決着がつく","dir":-1,"lite":true},{"no":20,"ax":"A5","text":"科学の知識も、ある時代の人々が合意した一つの見方にすぎない","dir":1,"lite":true},{"no":21,"ax":"A6","text":"人は本来、他人を思いやる心を持って生まれてくる","dir":-1,"lite":true},{"no":22,"ax":"A6","text":"法律や罰がなければ、多くの人は自分の得だけを考えて行動する","dir":1,"lite":true},{"no":23,"ax":"A6","text":"初対面の人は、基本的に信頼してよい","dir":-1,"lite":true},{"no":24,"ax":"A6","text":"人間の本性は、追い詰められたときに現れる利己心だ","dir":1,"lite":true},{"no":25,"ax":"A7","text":"自分という存在は、周りの人との関係によって形づくられている","dir":1,"lite":true},{"no":26,"ax":"A7","text":"周りがどう言おうと、変わらない「本当の自分」がある","dir":-1,"lite":true},{"no":27,"ax":"A7","text":"「自分」とは、はっきりした実体のない、移り変わる流れのようなものだ","dir":1,"lite":true},{"no":28,"ax":"A7","text":"人間関係より、自分の考えや判断を優先すべきときが多い","dir":-1,"lite":true},{"no":29,"ax":"A8","text":"人には、それぞれ果たすべき使命や役割がある","dir":-1,"lite":true},{"no":30,"ax":"A8","text":"人生にもともと意味はなく、意味は自分で作り出すものだ","dir":1,"lite":true},{"no":31,"ax":"A8","text":"生きる意味は、神や自然、伝統など自分より大きなものの中に見つかる","dir":-1,"lite":true},{"no":32,"ax":"A8","text":"他人や社会が決めた「良い人生」に従う必要はない","dir":1,"lite":true},{"no":33,"ax":"A9","text":"成功した人の多くは、本人の努力と才能によってそうなった","dir":-1,"lite":true},{"no":34,"ax":"A9","text":"人の考え方や価値観は、育った国・時代・家庭に大きく左右される","dir":1,"lite":true},{"no":35,"ax":"A9","text":"貧しさから抜け出せないのは、本人の努力不足による部分が大きい","dir":-1,"lite":true},{"no":36,"ax":"A9","text":"自分で選んだと思っている好みも、実は社会に刷り込まれたものが多い","dir":1,"lite":true},{"no":37,"ax":"A10","text":"死んだあとも、何らかの形で魂や意識は続く","dir":-1,"lite":true},{"no":38,"ax":"A10","text":"人の心は、脳の働きですべて説明できる","dir":1,"lite":true},{"no":39,"ax":"A10","text":"神仏やご先祖様など、人知を超えた存在に見守られていると感じることがある","dir":-1,"lite":true},{"no":40,"ax":"A10","text":"死はすべての終わりであり、その先には何もない","dir":1,"lite":true},{"no":41,"ax":"A11","text":"多くの人を救えるなら、一人を犠牲にすることが正しい場合もある","dir":-1,"lite":true},{"no":42,"ax":"A11","text":"たとえ良い結果になるとしても、嘘をつくことは悪いことだ","dir":1,"lite":true},{"no":43,"ax":"A11","text":"行動の善し悪しは、結果としてどれだけの人が幸せになったかで決まる","dir":-1,"lite":true},{"no":44,"ax":"A11","text":"人として越えてはいけない一線は、どんな事情があっても守るべきだ","dir":1,"lite":true},{"no":45,"ax":"A12","text":"目標を達成し、成長し続けることが幸せにつながる","dir":-1,"lite":true},{"no":46,"ax":"A12","text":"欲を減らし、今あるもので満足できることこそ幸せだ","dir":1,"lite":true},{"no":47,"ax":"A12","text":"楽しい経験や豊かな暮らしを、できるだけ多く味わいたい","dir":-1,"lite":true},{"no":48,"ax":"A12","text":"何が起きても心が揺れないことが、最も望ましい状態だ","dir":1,"lite":true},{"no":49,"ax":"A13","text":"本当に美しいものは、時代や文化を超えて誰にとっても美しい","dir":-1,"lite":true},{"no":50,"ax":"A13","text":"欠けたもの、古びたもの、不揃いなものにこそ美しさを感じる","dir":1,"lite":true},{"no":51,"ax":"A13","text":"均整のとれた形や、完璧に仕上げられたものに強く惹かれる","dir":-1,"lite":true},{"no":52,"ax":"A13","text":"散っていく桜や過ぎ去る時間のように、儚いものほど美しい","dir":1,"lite":true},{"no":53,"ax":"A14","text":"経済格差がある程度広がるのは、自由な競争の結果として仕方がない","dir":-1,"lite":true},{"no":54,"ax":"A14","text":"富裕層にもっと高い税を課し、困っている人に再分配すべきだ","dir":1,"lite":true},{"no":55,"ax":"A14","text":"政府は経済への介入を減らし、民間に任せたほうがうまくいく","dir":-1,"lite":true},{"no":56,"ax":"A14","text":"医療・教育・住まいは、市場に任せず誰もが等しく得られるようにすべきだ","dir":1,"lite":true},{"no":57,"ax":"A15","text":"長く続いてきた伝統や慣習には、それなりの知恵が詰まっている","dir":-1,"lite":true},{"no":58,"ax":"A15","text":"結婚や家族のあり方は、個人が自由に選べるべきだ","dir":1,"lite":true},{"no":59,"ax":"A15","text":"社会の秩序を守るためなら、個人の自由がある程度制限されても仕方がない","dir":-1,"lite":true},{"no":60,"ax":"A15","text":"社会のルールが時代に合わなくなったら、大胆に変えるべきだ","dir":1,"lite":true},{"no":61,"ax":"A16","text":"自分の国の文化や歴史に誇りを持つことは大切だ","dir":-1,"lite":true},{"no":62,"ax":"A16","text":"国籍よりも、一人の人間として世界とつながっている感覚のほうが強い","dir":1,"lite":true},{"no":63,"ax":"A16","text":"国はまず自国民の利益を最優先にすべきだ","dir":-1,"lite":true},{"no":64,"ax":"A16","text":"地球規模の問題には、国の主権を一部手放してでも国際的に取り組むべきだ","dir":1,"lite":true},{"no":65,"ax":"A17","text":"技術の進歩は、長い目で見れば人類をより幸せにする","dir":-1,"lite":true},{"no":66,"ax":"A17","text":"AIや機械に任せる範囲が広がることに、不安を感じる","dir":1,"lite":true},{"no":67,"ax":"A17","text":"薬や機械で人間の能力や寿命を伸ばせるなら、積極的に使うべきだ","dir":-1,"lite":true},{"no":68,"ax":"A17","text":"便利さと引き換えに、人間らしさが失われていると感じる","dir":1,"lite":true},{"no":69,"ax":"A18","text":"大事な決断は、感情や直感よりも論理的な分析に基づいて下すべきだ","dir":-1,"lite":true},{"no":70,"ax":"A18","text":"言葉や理屈では説明できないが、確かに「わかる」ということがある","dir":1,"lite":true},{"no":71,"ax":"A18","text":"物事は、要素に分けて分析すれば本質を理解できる","dir":-1,"lite":true},{"no":72,"ax":"A18","text":"本を読むより、実際に体を動かして経験することでしか得られない知がある","dir":1,"lite":true},{"no":145,"ax":"A19","text":"人を愛するのは、その人といることで自分が満たされるからだ","dir":-1,"lite":true},{"no":146,"ax":"A19","text":"本当の愛は、見返りを一切期待しないものだ","dir":1,"lite":true},{"no":147,"ax":"A19","text":"愛するとは、相手の中に自分にない美しさや良さを見いだし、それに惹かれることだ","dir":-1,"lite":true},{"no":148,"ax":"A19","text":"相手が自分を愛してくれなくなっても、相手の幸せを願い続けられるのが愛だ","dir":1,"lite":true},{"no":149,"ax":"A20","text":"家族や親しい友人を、見知らぬ人より優先するのは当然だ","dir":-1,"lite":true},{"no":150,"ax":"A20","text":"本当の愛は、相手が誰であっても同じように向けられるべきだ","dir":1,"lite":true},{"no":151,"ax":"A20","text":"誰にでも等しく優しい人は、かえって誰も深く愛していないと思う","dir":-1,"lite":true},{"no":152,"ax":"A20","text":"愛情に親しさで差をつけるのは、心の狭さの表れだ","dir":1,"lite":true},{"no":153,"ax":"A21","text":"恋に落ちるのは、自分の意志ではどうにもならないものだ","dir":-1,"lite":true},{"no":154,"ax":"A21","text":"愛は感情ではなく、相手を大切にし続けるという決意だ","dir":1,"lite":true},{"no":155,"ax":"A21","text":"どこかに「運命の人」がいる、という感覚がわかる","dir":-1,"lite":true},{"no":156,"ax":"A21","text":"人を愛する力は、学んだり心がけたりすることで育っていく","dir":1,"lite":true},{"no":73,"ax":"A1","text":"人類が誕生したのは、宇宙の長い歴史の中の偶然の産物にすぎない","dir":1},{"no":74,"ax":"A1","text":"偶然の出来事が重なったとき、そこに何かの導きを感じることがある","dir":-1},{"no":75,"ax":"A1","text":"宇宙全体が何のために存在するのか、という問い自体に意味はない","dir":1},{"no":76,"ax":"A1","text":"世界は、何らかの大きな理（ことわり）によって貫かれている","dir":-1},{"no":77,"ax":"A2","text":"「なるようにしかならない」と考えると、心が落ち着く","dir":-1},{"no":78,"ax":"A2","text":"人は、自分の遺伝や生い立ちを乗り越えることができる","dir":1},{"no":79,"ax":"A2","text":"人生を振り返ると、出会いや出来事の多くは避けられなかったと思う","dir":-1},{"no":80,"ax":"A2","text":"結果が悪かったとき、それは自分の選択の責任だと考える","dir":1},{"no":81,"ax":"A3","text":"科学や知識の蓄積によって、人類の未来は今より良くなっていく","dir":-1},{"no":82,"ax":"A3","text":"人間の本質は、何千年たってもほとんど変わっていない","dir":1},{"no":83,"ax":"A3","text":"昔の時代に戻りたいとは思わない。今の時代のほうが良い","dir":-1},{"no":84,"ax":"A3","text":"どんな繁栄も、いずれ終わりを迎える","dir":1},{"no":85,"ax":"A4","text":"動物にも、人間と同じように守られるべき権利がある","dir":1},{"no":86,"ax":"A4","text":"人間は、他の生き物とは本質的に違う特別な存在だ","dir":-1},{"no":87,"ax":"A4","text":"森や海を開発するより、手つかずのまま残すことに価値を感じる","dir":1},{"no":88,"ax":"A4","text":"科学技術で自然をコントロールすることは、人類の誇るべき成果だ","dir":-1},{"no":89,"ax":"A5","text":"道徳的な善悪にも、文化を超えた普遍的な基準がある","dir":-1},{"no":90,"ax":"A5","text":"同じ出来事でも、語る人が違えば別の真実になる","dir":1},{"no":91,"ax":"A5","text":"数学や論理の正しさは、人間がいなくても成り立つ","dir":-1},{"no":92,"ax":"A5","text":"自分が正しいと信じていることも、別の時代に生まれていたら違っていたと思う","dir":1},{"no":93,"ax":"A18","text":"感情に流されず、データや根拠に基づいて判断する人を信頼する","dir":-1},{"no":94,"ax":"A18","text":"第一印象や直感は、たいてい当たっている","dir":1},{"no":95,"ax":"A18","text":"曖昧なものは、言葉で定義できるまで考え抜くべきだ","dir":-1},{"no":96,"ax":"A18","text":"職人の技や身体感覚のように、言葉にすると失われる知がある","dir":1},{"no":97,"ax":"A6","text":"困っている人を見たとき、多くの人は自然と手を差し伸べる","dir":-1},{"no":98,"ax":"A6","text":"権力を持つと、ほとんどの人は堕落する","dir":1},{"no":99,"ax":"A6","text":"人間は基本的に、誰かの役に立ちたいと思っている","dir":-1},{"no":100,"ax":"A6","text":"人の善意の裏には、たいてい自分の利益が隠れている","dir":1},{"no":101,"ax":"A7","text":"家族や仲間が褒められると、自分のことのように嬉しい","dir":1},{"no":102,"ax":"A7","text":"他人の期待に応えるより、自分らしくあることが大切だ","dir":-1},{"no":103,"ax":"A7","text":"相手や場面によって自分が変わるのは、自然なことだ","dir":1},{"no":104,"ax":"A7","text":"最終的に頼れるのは自分だけだ","dir":-1},{"no":105,"ax":"A8","text":"自分がこの世に生まれてきたことには、何か理由がある","dir":-1},{"no":106,"ax":"A8","text":"生きる意味が見つからなくても、人生は十分に生きる価値がある","dir":1},{"no":107,"ax":"A8","text":"家業や伝統を受け継ぐ生き方には、深い意味がある","dir":-1},{"no":108,"ax":"A8","text":"何に人生を捧げるかは、自分で決めるしかない","dir":1},{"no":109,"ax":"A9","text":"どんな環境に生まれても、志があれば道は開ける","dir":-1},{"no":110,"ax":"A9","text":"社会問題の多くは、個人の心がけより制度や仕組みの問題だ","dir":1},{"no":111,"ax":"A9","text":"自分の今の境遇は、ほとんど自分の選択の結果だ","dir":-1},{"no":112,"ax":"A9","text":"人の能力や性格は、生まれた家庭の経済状況にかなり左右されている","dir":1},{"no":113,"ax":"A10","text":"祈ることには、実際に意味がある","dir":-1},{"no":114,"ax":"A10","text":"宗教は、人間が不安から生み出したものだ","dir":1},{"no":115,"ax":"A10","text":"亡くなった人と、何らかの形でつながっていると感じる","dir":-1},{"no":116,"ax":"A10","text":"奇跡や超常現象とされるものも、いずれ科学で説明できる","dir":1},{"no":117,"ax":"A11","text":"ルールは人を幸せにするためにある。合わなければ破ってもよい","dir":-1},{"no":118,"ax":"A11","text":"約束は、たとえ損をしても守るべきだ","dir":1},{"no":119,"ax":"A11","text":"動機がどうであれ、結果として人を助けたなら、それは善い行いだ","dir":-1},{"no":120,"ax":"A11","text":"人を手段としてだけ扱うことは、どんな目的があっても許されない","dir":1},{"no":121,"ax":"A12","text":"挑戦して失敗するほうが、何もせずに安定しているより良い","dir":-1},{"no":122,"ax":"A12","text":"幸せとは、何かを得ることではなく、満ち足りていることだ","dir":1},{"no":123,"ax":"A12","text":"人から認められ、評価されることは、幸せに欠かせない","dir":-1},{"no":124,"ax":"A12","text":"静かで変化の少ない毎日にこそ、本当の豊かさがある","dir":1},{"no":125,"ax":"A13","text":"芸術には、上手い・下手のはっきりした基準がある","dir":-1},{"no":126,"ax":"A13","text":"完成品よりも、未完成なものや余白に心惹かれる","dir":1},{"no":127,"ax":"A13","text":"古典として長く愛されてきた作品は、やはり優れている","dir":-1},{"no":128,"ax":"A13","text":"美しさは、見る人の心の中にある","dir":1},{"no":129,"ax":"A14","text":"頑張った人がより多く報われる社会のほうが、公正だ","dir":-1},{"no":130,"ax":"A14","text":"最低限の生活費を、全員に無条件で配る仕組みに賛成だ","dir":1},{"no":131,"ax":"A14","text":"大企業の利益が増えれば、いずれ社会全体が豊かになる","dir":-1},{"no":132,"ax":"A14","text":"相続で大きな財産を受け継ぐことは、不公平だと思う","dir":1},{"no":133,"ax":"A15","text":"目上の人を敬うことは、時代が変わっても大切だ","dir":-1},{"no":134,"ax":"A15","text":"多数派が嫌がることでも、他人に迷惑をかけない限り自由にしてよい","dir":1},{"no":135,"ax":"A15","text":"急激な社会改革は、たいてい思わぬ悪い結果を招く","dir":-1},{"no":136,"ax":"A15","text":"性別や性的指向にかかわらず、誰もが同じように結婚できるべきだ","dir":1},{"no":137,"ax":"A16","text":"移民の受け入れには、慎重であるべきだ","dir":-1},{"no":138,"ax":"A16","text":"遠い国の貧しい人を助けることも、自国の人を助けるのと同じくらい大切だ","dir":1},{"no":139,"ax":"A16","text":"国を守るためなら、ある程度の犠牲を払う覚悟が必要だ","dir":-1},{"no":140,"ax":"A16","text":"国境という線引きは、いずれ意味を失っていく","dir":1},{"no":141,"ax":"A17","text":"AIが人間の仕事の多くを代わりに担うのは、良いことだ","dir":-1},{"no":142,"ax":"A17","text":"SNSは、人間関係や社会を全体として悪くしている","dir":1},{"no":143,"ax":"A17","text":"遺伝子操作で病気を防げるなら、積極的に使うべきだ","dir":-1},{"no":144,"ax":"A17","text":"技術の発展は、もっと規制や話し合いで抑えるべきだ","dir":1},{"no":157,"ax":"A19","text":"愛は、自分に欠けているものを埋めたいという願いから生まれる","dir":-1},{"no":158,"ax":"A19","text":"愛するとは、相手から何かを得ることではなく、自分を差し出すことだ","dir":1},{"no":159,"ax":"A19","text":"愛する人には、自分のことを特別に見ていてほしいと思うのが自然だ","dir":-1},{"no":160,"ax":"A19","text":"自分を傷つけた人をも、愛することはできる","dir":1},{"no":161,"ax":"A20","text":"親が子のために、他人の子より多くを尽くすのは正しいことだ","dir":-1},{"no":162,"ax":"A20","text":"人間だけでなく、すべての生き物を慈しむことが愛の本来の姿だ","dir":1},{"no":163,"ax":"A20","text":"深い愛情を注げるのは、ごく限られた人に対してだけだ","dir":-1},{"no":164,"ax":"A20","text":"見知らぬ人への親切も、家族を大切にするのと同じくらい愛の表れだ","dir":1},{"no":165,"ax":"A21","text":"気持ちが冷めてしまったなら、関係を続ける意味はない","dir":-1},{"no":166,"ax":"A21","text":"長く続く愛は、ときめきよりも日々の小さな積み重ねでつくられる","dir":1},{"no":167,"ax":"A21","text":"理屈で説明できる愛は、本物の愛ではない","dir":-1},{"no":168,"ax":"A21","text":"約束や誓いには、移ろう気持ちを支える力がある","dir":1}],"dilemmas":[{"id":"D1","text":"暴走する電車の先に5人。分岐を切り替えれば5人は助かるが、別の線路の1人が犠牲になる","a":"切り替える","b":"切り替えない","eff":{"A11":-3}},{"id":"D2","text":"一生、望みどおりの幸福な体験を味わえる装置。入ると現実と区別がつかず、二度と出られない","a":"入る","b":"入らない","eff":{"A12":-3,"A17":-3}},{"id":"D3","text":"犯罪をほぼなくせる代わりに、全市民の行動が常に記録される社会に賛成するか","a":"賛成","b":"反対","eff":{"A15":-3}},{"id":"D4","text":"重い病気の親友が「自分は治るよね」と尋ねてきた。あなたは医師から、回復は難しいと聞いている","a":"希望を持てるよう、やわらかく嘘をつく","b":"つらくても正直に伝える","eff":{"A11":-3}},{"id":"D5","text":"同じ仕事をする2つの職場がある。①全員の給料が同じ ②成果で差がつき、平均は①より高い。あなたが働くならどちらか","a":"①全員同じ給料","b":"②成果で差がつく","eff":{"A14":3}},{"id":"D6","text":"絶滅危惧種がすむ森を切り開けば、過疎に悩む地域に大きな雇用が生まれる","a":"開発する","b":"森を守る","eff":{"A4":-3}},{"id":"D7","text":"災害時、救援物資が限られている。自国の被災者と、より被害の大きい他国の被災者、どちらを優先するか","a":"自国の被災者","b":"被害の大きい他国の被災者","eff":{"A16":-3}},{"id":"D8","text":"あなたの人生の目的が書かれた手紙がある。読めば、迷わず生きられる。読むか","a":"読む","b":"読まない","eff":{"A8":-3,"A2":-3}},{"id":"D9","text":"記憶と人格をそのままデジタル上に移し、永遠に生き続けられる技術がある。使うか","a":"使う","b":"使わない","eff":{"A17":-3}},{"id":"D10","text":"重い罪を犯した人が、極めて過酷な環境で育ったことがわかった。刑を軽くすべきか","a":"事情を考えて軽くすべき","b":"生い立ちに関係なく同じ責任を負うべき","eff":{"A9":3}},{"id":"D11","text":"家族が職場で不正をしていたことを、あなただけが知った。告げれば、家族は職を失うかもしれない","a":"家族をかばい、黙っている","b":"家族であっても、告げる","eff":{"A20":-3}}],"free":[{"id":"F1","text":"これまでの人生で、自分の考え方に最も大きな影響を与えた出来事や人は何ですか"},{"id":"F2","text":"「これだけは譲れない」と思う信念や価値観を一つ挙げてください"},{"id":"F3","text":"あなたにとって「良い人生」とはどんなものですか"},{"id":"F4","text":"これまでで最も迷った決断は何ですか。最終的に何を基準に決めましたか"},{"id":"F5","text":"考え方が大きく変わった経験はありますか。何が、どう変わりましたか"},{"id":"F6","text":"尊敬する人（実在・歴史上・架空を問いません）と、その理由を教えてください"},{"id":"F7","text":"どうしても許せない、または強い違和感を覚えるものは何ですか"},{"id":"F8","text":"10年後、どんな考えを持った自分でいたいですか"},{"id":"F9","text":"あなたにとって「愛」とは何ですか。そう考えるようになったきっかけがあれば教えてください"}],"thinkers":[{"cat":"古代ギリシア","name":"タレス","years":"前624頃–前546頃","kw":"万物の根源は水","bio":"ミレトス出身で「最初の哲学者」とされる。神話ではなく自然そのものから世界の成り立ちを説明しようとし、万物の根源（アルケー）を水と考えた。","vec":{"A1":-3,"A5":-6,"A18":-6,"A4":2,"A10":2,"A3":-2,"A17":-3}},{"cat":"古代ギリシア","name":"ピタゴラス","years":"前570頃–前496頃","kw":"数による宇宙の調和、魂の輪廻","bio":"宇宙は数の比例による調和（コスモス）だと考えた。教団を率い、魂の輪廻と浄化を説いた。数学と宗教が結びついた思想。","vec":{"A1":-9,"A5":-8,"A18":-5,"A10":-7,"A13":-9,"A3":4}},{"cat":"古代ギリシア","name":"ヘラクレイトス","years":"前540頃–前480頃","kw":"万物は流転する、ロゴス","bio":"「同じ川に二度入ることはできない」と、世界を絶えざる変化と対立の調和として捉えた。変化を貫く理法（ロゴス）も説いた。","vec":{"A3":8,"A13":5,"A1":-4,"A5":-3,"A7":3,"A18":4,"A2":-4,"A15":3,"A12":3}},{"cat":"古代ギリシア","name":"パルメニデス","years":"前515頃–前450頃","kw":"有るものは有る","bio":"変化や多様性は感覚の錯覚であり、真に「有るもの」は不生不滅で一つだと論じた。感覚より理性の推論を信じる立場の源流。","vec":{"A5":-9,"A18":-10,"A1":-4,"A3":-3,"A13":-6,"A10":-3,"A7":-2}},{"cat":"古代ギリシア","name":"デモクリトス","years":"前460頃–前370頃","kw":"原子論","bio":"万物は分割できない原子と空虚からなり、原子の運動がすべてを生むと説いた。魂も原子からなり、死後には散らばると考える唯物論の祖。","vec":{"A1":7,"A2":-6,"A10":9,"A18":-5,"A5":-5,"A12":5}},{"cat":"古代ギリシア","name":"プロタゴラス（ソフィスト）","years":"前490頃–前420頃","kw":"人間は万物の尺度","bio":"ソフィストの代表。真偽や善悪は人それぞれの判断によるとする相対主義を唱え、弁論術を教えた。神々については「知りえない」とした。","vec":{"A5":9,"A10":5,"A15":4,"A8":4,"A1":4,"A16":3,"A18":-3,"A9":3,"A11":-4}},{"cat":"古代ギリシア","name":"ソクラテス","years":"前470頃–前399","kw":"無知の知、魂への配慮、問答法","bio":"自分が無知であると自覚することから知を求め、対話によって善く生きることを問い続けた。「ただ生きるのではなく、善く生きること」を説き、不当な死刑判決にも従った。","vec":{"A5":-7,"A11":8,"A18":-6,"A6":-5,"A10":-4,"A15":2,"A7":-3}},{"cat":"古代ギリシア","name":"プラトン","years":"前427–前347","kw":"イデア論、哲人政治、魂の三分説","bio":"師ソクラテスの対話を書き残した。感覚で捉える世界の背後に、永遠不変の真実在であるイデアがあると説き、善のイデアを知る哲学者が国を治めるべきだとした。","vec":{"A1":-9,"A5":-10,"A18":-8,"A10":-8,"A13":-9,"A15":-5,"A11":6,"A16":-4,"A19":-8,"A20":3,"A21":-5}},{"cat":"古代ギリシア","name":"アリストテレス","years":"前384–前322","kw":"中庸、幸福（エウダイモニア）、目的論","bio":"万学の祖。物事には本来の目的があるとする目的論に立ち、人間の幸福は徳に基づく活動にあると説いた。行き過ぎと不足を避ける中庸を重んじ、人間を「ポリス的動物」と呼んだ。","vec":{"A1":-8,"A5":-7,"A18":-6,"A12":-6,"A7":5,"A15":-5,"A16":-6,"A4":-5,"A13":-7,"A14":-3,"A2":3,"A19":3,"A20":-7,"A21":6}},{"cat":"ヘレニズム","name":"エピクロス派","years":"前341–前270（エピクロス）","kw":"快楽主義、心の平静（アタラクシア）、隠れて生きよ","bio":"快楽を善としつつ、真の快楽は心の平静と身体の苦痛のなさだとした。原子論に基づき、死は感覚の消滅であり恐れる必要はないと説いた。政治から距離を置き、友人との静かな生活を勧めた。","vec":{"A1":8,"A2":3,"A10":10,"A12":9,"A11":-6,"A7":3,"A5":-3,"A19":-3,"A20":-6}},{"cat":"ヘレニズム","name":"ストア派（ゼノン、セネカ、マルクス・アウレリウス）","years":"前3世紀〜後2世紀","kw":"自然に従って生きる、アパテイア、世界市民","bio":"宇宙は理性（ロゴス）に貫かれた秩序であり、人間もその一部だと考えた。自分の力が及ばない運命は受け入れ、情念に乱されない心（アパテイア）を理想とした。国家を越えた世界市民の思想を説いた。","vec":{"A1":-9,"A2":-8,"A3":7,"A4":5,"A5":-8,"A18":-6,"A11":7,"A12":9,"A13":-4,"A16":9,"A7":4,"A10":3,"A6":-3,"A8":-6,"A20":7,"A21":5}},{"cat":"ヘレニズム","name":"犬儒派（ディオゲネス）","years":"前412頃–前323頃（ディオゲネス）","kw":"自然に従う、世界市民、無欲","bio":"社会の慣習や富・名誉を軽蔑し、樽を住まいとして最小限の欲求で生きたとされる。「どこの国の者か」と問われ「世界市民だ」と答えた逸話で知られる。","vec":{"A12":9,"A15":9,"A16":10,"A4":5,"A8":3,"A17":6}},{"cat":"ヘレニズム","name":"プロティノス（新プラトン主義）","years":"205頃–270","kw":"一者からの流出、脱我（エクスタシス）","bio":"万物は究極の根源である「一者」から段階的に流出したと説いた。魂は一者へ還ることを目指し、理性を超えた合一の体験（脱我）に至るとした。中世の神秘主義に大きな影響を与えた。","vec":{"A1":-10,"A10":-9,"A18":7,"A5":-8,"A13":-8,"A7":6,"A12":7,"A3":5,"A2":-4,"A8":-6,"A15":-2}},{"cat":"一神教","name":"ユダヤ教（モーセ）","years":"前13世紀頃（モーセ）〜","kw":"唯一神ヤハウェ、律法（トーラー）、契約","bio":"唯一の神と民が契約を結び、神が与えた律法を守ることで生きる宗教。シナイ山でモーセが十戒を受けたとされる。歴史を、神の約束の実現に向かう直線的なものと捉える。","vec":{"A1":-10,"A10":-8,"A11":8,"A15":-7,"A16":-6,"A8":-9,"A3":-5,"A5":-9,"A2":3,"A7":5}},{"cat":"一神教","name":"イエス","years":"前4頃–後30頃","kw":"神の愛（アガペー）、隣人愛、黄金律","bio":"ユダヤ教の律法主義を批判し、罪人や貧しい人を含むすべての人への無差別・無償の愛を説いた。「自分を愛するように隣人を愛せ」「敵を愛せ」と教え、十字架刑に処された。","vec":{"A1":-10,"A10":-10,"A11":5,"A14":8,"A16":8,"A15":6,"A8":-9,"A12":5,"A7":6,"A5":-8,"A19":10,"A20":9,"A21":6}},{"cat":"一神教","name":"パウロ","years":"?–60頃","kw":"信仰義認、原罪、異邦人への伝道","bio":"当初はキリスト教徒を迫害していたが回心し、異邦人への伝道を担った。人は律法の行いではなく、キリストへの信仰によって救われる（信仰義認）と説き、キリスト教を世界宗教へ広げた。","vec":{"A1":-10,"A10":-10,"A6":7,"A8":-9,"A16":8,"A18":4,"A11":3,"A7":5,"A5":-9,"A19":9,"A20":6,"A21":6}},{"cat":"一神教","name":"アウグスティヌス","years":"354–430","kw":"恩寵、原罪、神の国","bio":"放蕩の青年期を経て回心した教父。人間は原罪により自力では善をなしえず、神の恩寵によってのみ救われると説いた。歴史を「神の国」と「地上の国」の相克として描いた。","vec":{"A1":-10,"A2":-6,"A6":8,"A10":-10,"A3":-5,"A5":-9,"A8":-9,"A18":3,"A12":4,"A13":-7,"A19":3,"A20":-3}},{"cat":"一神教","name":"トマス・アクィナス","years":"1225頃–1274","kw":"信仰と理性の調和、自然法、スコラ哲学","bio":"アリストテレス哲学をキリスト教神学に取り入れ、スコラ哲学を大成した。理性で知りうる真理と信仰による真理は矛盾しないと説き、人間の理性が捉える自然法を論じた。","vec":{"A1":-10,"A5":-10,"A18":-7,"A10":-10,"A11":7,"A15":-6,"A6":-3,"A8":-8,"A4":-5,"A13":-8,"A19":5,"A20":-4,"A21":5}},{"cat":"中世","name":"オッカム","years":"1287頃–1347頃","kw":"オッカムの剃刀、唯名論","bio":"必要以上に多くの存在を仮定してはならない（オッカムの剃刀）と説いた。普遍は実在せず名前にすぎないとする唯名論を唱え、信仰と理性の領域を切り分けた。","vec":{"A5":3,"A18":-5,"A1":-4,"A10":-8,"A2":4,"A7":-4}},{"cat":"中世","name":"エックハルト","years":"1260頃–1328頃","kw":"離脱、魂の根底での神の誕生","bio":"ドイツ神秘主義の代表。あらゆる執着や自我を手放す「離脱」によって、魂の根底に神が生まれると説いた。禅との類似が指摘される。","vec":{"A10":-9,"A18":8,"A7":8,"A12":8,"A1":-8,"A5":-5,"A8":-6}},{"cat":"一神教","name":"イスラーム（ムハンマド）","years":"570頃–632（ムハンマド）","kw":"唯一神アッラー、六信五行、ウンマ（信徒共同体）","bio":"預言者ムハンマドが受けた神の啓示（クルアーン）に基づく宗教。神への絶対的帰依を説き、六信（信じるべき6つ）と五行（実践すべき5つ）を定める。信徒の平等と相互扶助（喜捨）を重んじる。","vec":{"A1":-10,"A2":-7,"A10":-10,"A8":-10,"A11":8,"A15":-7,"A14":5,"A16":4,"A5":-10,"A7":5}},{"cat":"イスラーム哲学","name":"イブン・スィーナー","years":"980–1037","kw":"存在と本質の区別、『医学典範』","bio":"ペルシア出身の哲学者・医学者。アリストテレスと新プラトン主義を総合し、イスラーム哲学を体系化した。『医学典範』は欧州でも長く教科書とされた。","vec":{"A1":-9,"A5":-9,"A18":-7,"A10":-7,"A4":-3,"A2":-5,"A8":-6,"A11":5,"A13":-5,"A3":-3}},{"cat":"イスラーム哲学","name":"イブン・ルシュド（アヴェロエス）","years":"1126–1198","kw":"アリストテレス注釈、理性と啓示","bio":"アリストテレスの注釈者として知られ、哲学的理性と宗教的啓示は対立しないと主張した。その思想はラテン語訳を通じて中世ヨーロッパのスコラ哲学に影響した。","vec":{"A5":-9,"A18":-9,"A1":-8,"A10":-5,"A15":3,"A2":-4,"A8":-5,"A11":4,"A3":-3}},{"cat":"イスラーム哲学","name":"ガザーリー","years":"1058–1111","kw":"哲学者の矛盾、スーフィズムへの回心","bio":"当代一流の学者だったが、懐疑と精神的危機を経て、理性だけでは真理に至れないとして神秘主義（スーフィズム）の実践に向かった。哲学者の主張を批判した。","vec":{"A10":-10,"A18":7,"A5":-8,"A1":-10,"A2":-7,"A12":6}},{"cat":"イスラーム","name":"スーフィズム（ルーミー）","years":"1207–1273（ルーミー）","kw":"神との合一、愛、旋回舞踊","bio":"イスラームの神秘主義。修行や詩、音楽、旋回舞踊を通じて自我を滅し、神との合一をめざす。ペルシア語の詩人ルーミーは、神への愛を詠った詩で今も世界中で読まれている。","vec":{"A10":-10,"A18":9,"A7":9,"A13":3,"A12":6,"A16":7,"A1":-9,"A5":-4,"A19":-4,"A20":6,"A21":-7}},{"cat":"ユダヤ哲学","name":"マイモニデス","years":"1138–1204","kw":"『迷える者への手引き』、否定神学","bio":"中世最大のユダヤ教哲学者・医師。アリストテレス哲学とユダヤ教の律法を調和させようとし、神については「何でないか」しか語れないとする否定神学を説いた。","vec":{"A1":-9,"A5":-9,"A18":-7,"A10":-9,"A11":7,"A15":-4}},{"cat":"宗教","name":"ゾロアスター教","years":"前1200〜前600頃成立（諸説あり）","kw":"善悪二元論、最後の審判","bio":"古代ペルシアの宗教。善神アフラ・マズダと悪神アンラ・マンユの闘争として世界を捉え、人は自由意志で善を選ぶべきだと説く。終末と最後の審判の観念は、後の一神教に影響したとされる。","vec":{"A1":-9,"A2":6,"A10":-9,"A3":-6,"A11":7,"A5":-8}},{"cat":"キリスト教","name":"カトリック（現代カトリック社会教説）","years":"1891年〜（社会教説）","kw":"人間の尊厳、共通善、補完性、貧しい人の優先","bio":"ローマ教皇を中心とする最大のキリスト教派。近代以降は社会教説として、人間の尊厳、労働者の権利、共通善、地域でできることは地域で行う補完性原理を説く。近年は環境問題にも積極的に発言している。","vec":{"A1":-10,"A10":-10,"A11":8,"A14":5,"A15":-6,"A16":5,"A7":6,"A4":4,"A8":-9,"A5":-9,"A17":4}},{"cat":"キリスト教","name":"プロテスタンティズム","years":"16世紀〜","kw":"信仰のみ、聖書のみ、職業召命","bio":"宗教改革から生まれたキリスト教諸派の総称。教会の権威より、個人の信仰と聖書を重んじる。ヴェーバーは、その禁欲的な職業倫理が近代資本主義の精神を育てたと論じた。","vec":{"A10":-9,"A1":-9,"A7":-6,"A8":-7,"A14":-4,"A12":-5,"A15":2,"A11":5}},{"cat":"ルネサンス","name":"ピコ・デラ・ミランドラ","years":"1463–1494","kw":"人間の尊厳、自由意志","bio":"ルネサンスの人文主義者。人間は定まった本性を持たず、自らの自由意志によって獣にも天使にもなりうる点に尊厳があると説いた（『人間の尊厳について』）。","vec":{"A2":10,"A8":7,"A7":-6,"A1":-6,"A10":-7,"A3":-3,"A15":4}},{"cat":"ルネサンス","name":"マキャヴェリ","years":"1469–1527","kw":"『君主論』、獅子の勇猛と狐の狡知","bio":"分裂したイタリアの統一を願い、君主は国家を保つためには道徳にとらわれず、ときに冷酷さや欺きも用いるべきだと説いた。政治を宗教や道徳から切り離して現実的に論じた。","vec":{"A6":9,"A11":-9,"A16":-7,"A9":-4,"A2":2,"A10":4,"A5":3,"A12":-7,"A3":5}},{"cat":"ルネサンス","name":"エラスムス","years":"1466頃–1536","kw":"人文主義、『愚神礼讃』、寛容","bio":"古典とキリスト教を結びつけた人文主義者。『愚神礼讃』で教会や学者の腐敗を風刺した。自由意志をめぐってルターと論争し、宗派対立の中で寛容と平和を訴えた。","vec":{"A2":7,"A6":-4,"A16":8,"A15":3,"A10":-7,"A11":4}},{"cat":"ルネサンス","name":"トマス・モア","years":"1478–1535","kw":"『ユートピア』、私有財産批判","bio":"『ユートピア』で私有財産のない理想社会を描き、当時のイギリス社会の不正（囲い込み）を批判した。国王の離婚と国教会の首長化に反対して処刑された。","vec":{"A14":9,"A15":2,"A10":-9,"A11":8,"A6":-3,"A1":-8,"A16":5,"A12":4,"A17":2,"A9":5,"A8":-6}},{"cat":"宗教改革","name":"ルター","years":"1483–1546","kw":"信仰のみ、聖書のみ、万人司祭","bio":"贖宥状（免罪符）の販売を批判して宗教改革を始めた。人は信仰によってのみ義とされ、聖書のみが信仰の拠り所だと説き、すべての信者が神の前で平等だとする万人司祭主義を唱えた。","vec":{"A10":-10,"A2":-7,"A6":8,"A15":5,"A7":-4,"A8":-8,"A1":-9,"A16":-3}},{"cat":"宗教改革","name":"カルヴァン","years":"1509–1564","kw":"予定説、職業召命","bio":"救われる者は神によってあらかじめ定められているとする予定説を説いた。職業は神から与えられた使命（召命）であり、勤勉に働くことが神の栄光を示すとした。","vec":{"A2":-10,"A1":-10,"A10":-10,"A6":8,"A8":-9,"A12":-6,"A14":-4,"A15":-4}},{"cat":"ルネサンス","name":"モンテーニュ","years":"1533–1592","kw":"ク・セ・ジュ（私は何を知るか）、『エセー』","bio":"宗教戦争の時代に、自分自身を観察して『エセー（随想録）』を書いた。「私は何を知るか」を座右の銘とし、独断を避ける懐疑と、他者や異文化への寛容を説いた。","vec":{"A5":8,"A18":3,"A12":6,"A15":-2,"A16":6,"A10":3,"A13":5,"A7":-3,"A20":-7,"A21":-7}},{"cat":"近代","name":"パスカル","years":"1623–1662","kw":"考える葦、繊細の精神、『パンセ』","bio":"数学者・物理学者でもあった思想家。人間は自然の中で最も弱い「考える葦」だが、考えることに尊厳があると述べた。幾何学的精神に対して直観的な「繊細の精神」を重んじ、信仰を説いた。","vec":{"A10":-9,"A18":6,"A6":6,"A12":4,"A1":-6,"A5":-5,"A8":-7,"A13":3,"A21":-7}},{"cat":"近代","name":"F.ベーコン","years":"1561–1626","kw":"知は力なり、帰納法、イドラ","bio":"経験論の祖。観察と実験から一般法則を導く帰納法を説き、自然を知ることで支配できる（知は力なり）とした。正しい認識を妨げる4つの偏見（イドラ）を指摘した。","vec":{"A18":-5,"A4":-9,"A17":-9,"A3":-8,"A5":-7,"A1":2,"A15":5,"A10":-3,"A9":-2,"A12":-5}},{"cat":"近代","name":"デカルト","years":"1596–1650","kw":"我思う、ゆえに我あり、演繹法、心身二元論","bio":"近代哲学の父。あらゆるものを疑う方法的懐疑の末、疑っている自分の存在だけは確実だとした。精神と物体を別の実体とする二元論を説き、自然を数学的に捉える道を開いた。","vec":{"A5":-9,"A18":-10,"A7":-8,"A4":-8,"A10":-6,"A17":-7,"A2":6,"A1":-5}},{"cat":"近代","name":"スピノザ","years":"1632–1677","kw":"神即自然、汎神論、コナトゥス","bio":"神と自然は同じ一つの実体だとする汎神論を説いた。すべては必然的に生じるため、それを理性で理解し受け入れることに自由と喜びがあるとした。信仰の自由と思想の自由を擁護した。","vec":{"A1":-7,"A2":-10,"A4":8,"A5":-9,"A18":-7,"A10":3,"A12":7,"A15":6,"A7":5,"A8":-3,"A19":-4}},{"cat":"近代","name":"ライプニッツ","years":"1646–1716","kw":"モナド、予定調和、最善世界","bio":"世界は分割できない精神的な単位（モナド）からなり、神があらかじめ定めた調和に従って動くと説いた。この世界は可能な世界のうちで最善のものだとした。微積分の発見者でもある。","vec":{"A1":-10,"A2":-7,"A5":-9,"A18":-9,"A10":-7,"A3":-6}},{"cat":"近代","name":"ホッブズ","years":"1588–1679","kw":"万人の万人に対する闘争、社会契約、『リヴァイアサン』","bio":"自然状態の人間は自己保存のために争い合う「万人の万人に対する闘争」に陥ると考えた。そこで人々は契約によって自然権を強大な国家（リヴァイアサン）に譲り渡すべきだとした。","vec":{"A6":9,"A15":-8,"A1":5,"A10":6,"A2":-7,"A16":-7,"A11":-4,"A18":-6,"A7":-6}},{"cat":"近代","name":"ロック","years":"1632–1704","kw":"自然権、抵抗権、白紙（タブラ・ラサ）","bio":"人の心は生まれたときは白紙で、知識は経験から得られると説いた経験論者。生命・自由・財産は生まれながらの権利であり、政府がこれを侵すなら人民は抵抗できるとした。アメリカ独立宣言に影響した。","vec":{"A9":5,"A14":-6,"A15":6,"A6":-3,"A18":-3,"A5":-5,"A7":-6,"A10":-5,"A11":5,"A16":2,"A2":5}},{"cat":"近代","name":"グロティウス","years":"1583–1645","kw":"自然法、国際法の父","bio":"三十年戦争の時代に『戦争と平和の法』を著し、国家間にも理性に基づく自然法が成り立つと論じた。国際法の父と呼ばれる。","vec":{"A5":-8,"A16":5,"A11":6,"A18":-6,"A15":-2,"A1":-7,"A10":-6,"A6":-3,"A3":-3}},{"cat":"啓蒙","name":"モンテスキュー","years":"1689–1755","kw":"三権分立、『法の精神』","bio":"法や政治制度は、その国の気候・風土・宗教・慣習などと結びついていると論じた。権力の濫用を防ぐため、立法・行政・司法の三権を分けて互いに抑制させるべきだとした。","vec":{"A15":4,"A9":7,"A6":5,"A5":3,"A16":-2,"A4":3,"A3":-2,"A18":-4,"A10":-2,"A14":-2,"A7":3}},{"cat":"啓蒙","name":"ヴォルテール（啓蒙思想）","years":"1694–1778","kw":"寛容、理性による進歩、教会批判","bio":"理性の光で迷信や偏見を打ち破ろうとした啓蒙思想家。宗教的不寛容や教会の権威を痛烈に批判し、言論と信仰の自由を擁護した。『カンディード』では楽観的な最善説を風刺した。","vec":{"A3":-6,"A15":8,"A10":4,"A5":-4,"A18":-7,"A16":5,"A1":2,"A17":-4}},{"cat":"啓蒙","name":"ディドロ（百科全書派）","years":"1713–1784","kw":"『百科全書』、唯物論","bio":"ダランベールとともに『百科全書』を編集し、技術や学問の知識を広く市民に開いた。晩年は無神論的な唯物論に傾いた。","vec":{"A10":9,"A3":-7,"A17":-7,"A15":8,"A18":-5,"A1":6}},{"cat":"啓蒙","name":"ルソー","years":"1712–1778","kw":"一般意志、自然に帰れ、『社会契約論』","bio":"人間は本来善良だが、文明社会と私有財産が不平等と堕落をもたらしたと論じた。人民全体の共通の利益をめざす一般意志に基づく国家を構想し、人民主権を説いた。","vec":{"A6":-9,"A4":7,"A15":8,"A14":7,"A3":4,"A17":6,"A18":5,"A16":-3,"A7":4,"A10":-4,"A20":4,"A21":-5}},{"cat":"近代","name":"ヒューム","years":"1711–1776","kw":"経験論、因果への懐疑、知覚の束","bio":"経験論を徹底し、因果関係は習慣による思い込みにすぎないと論じた。自我も「知覚の束」にすぎないとし、道徳は理性ではなく感情に基づくと考えた。","vec":{"A5":6,"A18":6,"A10":9,"A7":5,"A1":6,"A2":-5,"A11":-4,"A15":-3,"A20":-5}},{"cat":"近代","name":"バークリー","years":"1685–1753","kw":"存在するとは知覚されること","bio":"物質が心の外に独立して存在することを否定し、「存在するとは知覚されることである」と説いた。知覚の根拠として神の存在を論じた。","vec":{"A5":3,"A10":-8,"A1":-7,"A18":2,"A4":-2,"A2":4,"A8":-5,"A11":4}},{"cat":"近代","name":"ヴィーコ","years":"1668–1744","kw":"『新しい学』、歴史の循環","bio":"デカルトの合理主義に対し、人間が作った歴史や文化こそ人間が真に理解できるものだと主張した。歴史は神々の時代・英雄の時代・人間の時代を繰り返すと説いた。","vec":{"A3":8,"A18":4,"A5":3,"A9":5,"A1":-5,"A10":-5,"A15":-3,"A16":-3,"A7":4,"A2":-3}},{"cat":"ドイツ観念論","name":"カント","years":"1724–1804","kw":"定言命法、人格の尊厳、自律、永遠平和","bio":"人間の認識は経験から始まるが、空間・時間などの形式は人間の側に備わっていると論じた。道徳は結果ではなく、誰にでも当てはまる普遍的な法則に自ら従う自律にあるとし、人格を手段としてだけ扱ってはならないと説いた。","vec":{"A11":10,"A5":-6,"A18":-8,"A16":8,"A2":6,"A7":-6,"A3":-6,"A6":3,"A10":-3,"A13":-5,"A15":4,"A1":-3,"A8":3,"A19":5,"A20":6,"A21":8}},{"cat":"ドイツ観念論","name":"フィヒテ、シェリング（ドイツ観念論）","years":"1762–1814（フィヒテ）、1775–1854（シェリング）","kw":"自我と絶対者、自然哲学","bio":"カントを受け継ぎ、フィヒテは自我の活動から世界を説明しようとした。シェリングは自然と精神を同じ絶対者の現れと捉え、芸術を最高の認識とした。","vec":{"A1":-8,"A7":-5,"A16":-6,"A4":3,"A18":2,"A3":-5,"A10":-6}},{"cat":"ドイツ観念論","name":"ヘーゲル","years":"1770–1831","kw":"弁証法、人倫、絶対精神、自由の実現","bio":"世界は対立と矛盾を乗り越える弁証法によって発展し、歴史は自由が実現していく過程だと説いた。家族・市民社会・国家からなる共同体（人倫）の中で、個人の自由が完成するとした。","vec":{"A3":-9,"A9":6,"A16":-6,"A1":-9,"A5":-6,"A18":-8,"A7":6,"A15":-3,"A8":-3,"A20":-4,"A21":-3}},{"cat":"近代","name":"アダム・スミス","years":"1723–1790","kw":"見えざる手、共感、分業","bio":"『国富論』で、各人が自分の利益を追求すると「見えざる手」に導かれて社会全体が豊かになると説いた。一方『道徳感情論』では、他者への共感（シンパシー）が道徳の基礎だとした。","vec":{"A14":-8,"A6":-2,"A3":-6,"A7":3,"A15":3,"A16":4,"A11":-3,"A20":-5}},{"cat":"功利主義","name":"ベンサム","years":"1748–1832","kw":"最大多数の最大幸福、快楽計算","bio":"善悪は行為が生み出す快楽と苦痛の量で決まるとし、「最大多数の最大幸福」を立法の原理とした。快楽を量的に計算できると考え、刑罰や制度の改革を提唱した。","vec":{"A11":-10,"A10":7,"A18":-8,"A15":7,"A12":-4,"A4":3,"A5":-4,"A3":-6,"A20":7}},{"cat":"功利主義","name":"J.S.ミル","years":"1806–1873","kw":"質的功利主義、他者危害原則、『自由論』","bio":"ベンサムの功利主義を受け継ぎつつ、快楽には質の違いがあると説いた（「満足した豚より不満足な人間」）。他人に危害を加えない限り個人の自由は最大限尊重されるべきだとし、女性の参政権も訴えた。","vec":{"A11":-7,"A15":9,"A7":-7,"A3":-6,"A10":5,"A14":3,"A12":-4,"A16":4,"A20":5}},{"cat":"近代","name":"コント","years":"1798–1857","kw":"実証主義、三段階の法則、社会学","bio":"観察と実証に基づく知識だけを認める実証主義を唱え、社会学を創始した。人類の知識は神学的・形而上学的・実証的の3段階を経て進歩すると説いた。","vec":{"A3":-9,"A18":-7,"A10":7,"A5":-6,"A17":-7,"A9":5}},{"cat":"近代","name":"スペンサー","years":"1820–1903","kw":"社会進化論、適者生存","bio":"進化の考えを社会に当てはめ、社会は単純なものから複雑なものへと進化すると説いた。国家の干渉を嫌い、自由競争による適者生存を肯定した。","vec":{"A3":-8,"A14":-9,"A9":-3,"A15":4,"A10":4,"A17":-5}},{"cat":"近代","name":"ウルストンクラフト","years":"1759–1797","kw":"『女性の権利の擁護』","bio":"女性が劣って見えるのは教育を受けられないためだと論じ、女性にも理性に基づく教育と権利を求めた。近代フェミニズムの先駆とされる。","vec":{"A15":8,"A9":7,"A18":-6,"A6":-3,"A11":5,"A2":5,"A8":5,"A16":4,"A10":-3,"A14":3,"A3":-5}},{"cat":"近代","name":"トクヴィル","years":"1805–1859","kw":"『アメリカのデモクラシー』、多数者の専制","bio":"アメリカを視察し、民主主義が平等をもたらす一方で、多数派が少数派を抑圧する「多数者の専制」や個人の孤立を招く危険を指摘した。地域の自治や結社を重んじた。","vec":{"A15":-1,"A7":4,"A9":5,"A16":-3,"A3":-3,"A10":-4,"A14":-3}},{"cat":"近代","name":"フォイエルバッハ","years":"1804–1872","kw":"人間学的唯物論、宗教批判","bio":"神とは人間が自らの本質を外に投影したものだと論じ、神学の秘密は人間学だとした。マルクスらに大きな影響を与えた。","vec":{"A10":9,"A7":5,"A15":6,"A1":6,"A18":3,"A14":5,"A3":-4,"A8":5,"A6":-4,"A16":4}},{"cat":"社会主義","name":"マルクス、エンゲルス","years":"1818–1883（マルクス）、1820–1895（エンゲルス）","kw":"唯物史観、疎外、階級闘争、共産主義","bio":"社会のあり方は経済の仕組み（下部構造）によって決まり、歴史は階級闘争によって発展すると説いた。資本主義のもとで労働者は疎外されていると批判し、私有財産を廃した共産主義社会を構想した。","vec":{"A9":10,"A14":10,"A3":-7,"A10":10,"A15":9,"A16":7,"A1":7,"A2":-6,"A5":-3,"A7":6,"A18":-5,"A12":-4,"A17":-3}},{"cat":"社会主義","name":"空想的社会主義（サン＝シモン、フーリエ、オーウェン）","years":"18〜19世紀","kw":"協同社会、労働条件の改善","bio":"産業革命が生んだ貧困に対し、協同組合や理想的な共同体をつくることで社会を改良しようとした。オーウェンは工場での労働条件の改善や教育に取り組んだ。","vec":{"A14":9,"A6":-6,"A9":7,"A3":-6,"A15":7,"A7":5}},{"cat":"社会主義","name":"社会民主主義（ベルンシュタイン、フェビアン協会）","years":"19世紀末〜","kw":"議会を通じた漸進的改革、福祉国家","bio":"革命ではなく、議会政治を通じて少しずつ社会主義の理想を実現しようとする立場。ベルンシュタインやイギリスのフェビアン協会に始まり、福祉国家の形成につながった。","vec":{"A14":8,"A15":5,"A3":-6,"A9":6,"A16":4,"A10":4,"A18":-4,"A17":-3,"A6":-3,"A11":-3}},{"cat":"アナキズム","name":"プルードン","years":"1809–1865","kw":"「財産とは盗みである」、相互主義","bio":"「財産とは盗みである」と述べ、国家や権力による支配を否定するアナキズムの先駆となった。対等な個人や団体が互いに助け合う相互主義の社会を構想した。","vec":{"A14":7,"A15":10,"A16":4,"A9":6,"A7":4,"A6":-3,"A10":6,"A11":4,"A3":-4,"A17":2}},{"cat":"アナキズム","name":"クロポトキン","years":"1842–1921","kw":"相互扶助論","bio":"ダーウィンの生存競争説に対し、生物や人間社会の進化を支えてきたのは相互扶助だと論じた。国家のない、自由な共同体の連合を構想したアナキスト。","vec":{"A6":-8,"A14":9,"A15":10,"A7":7,"A4":5,"A16":7,"A10":7}},{"cat":"近代","name":"ショーペンハウアー","years":"1788–1860","kw":"盲目的な生の意志、厭世主義、共苦","bio":"世界の本質は目的のない盲目的な「生への意志」であり、生は欲望と苦しみの連続だと説いた。芸術の観照や他者への共苦（同情）、意志の否定に救いを見た。仏教思想にも共感した。","vec":{"A1":9,"A12":9,"A6":7,"A13":4,"A3":6,"A2":-7,"A10":3,"A7":6,"A18":5,"A20":6,"A21":-8}},{"cat":"実存主義","name":"キルケゴール","years":"1813–1855","kw":"主体的真理、実存の三段階、単独者","bio":"「私にとって真理であるような真理」を求め、一人ひとりの主体的な生き方を重んじた実存主義の先駆者。人は美的・倫理的・宗教的という3つの段階を経て、神の前に立つ「単独者」になると説いた。","vec":{"A8":7,"A7":-9,"A10":-9,"A18":7,"A5":5,"A2":7,"A15":3,"A19":9,"A20":9,"A21":9}},{"cat":"実存主義","name":"ニーチェ","years":"1844–1900","kw":"神は死んだ、超人、永劫回帰、力への意志","bio":"キリスト教道徳を弱者のルサンチマン（恨み）から生まれた奴隷道徳だと批判し、「神は死んだ」と宣言した。既存の価値に頼らず自ら価値を創造する「超人」と、同じ人生が永遠に繰り返されても肯定する運命愛を説いた。","vec":{"A8":10,"A5":8,"A10":9,"A12":-8,"A1":8,"A3":7,"A11":-2,"A15":7,"A6":4,"A18":6,"A7":-7,"A14":-5,"A16":3,"A19":-4,"A20":-6}},{"cat":"保守主義","name":"バーク","years":"1729–1797","kw":"伝統と漸進的改良、フランス革命批判","bio":"フランス革命を、理性に頼って伝統を一気に破壊するものだと批判した。社会は過去・現在・未来の世代をつなぐ共同体であり、長い時間をかけて形づくられた慣習や制度を尊重しつつ、少しずつ改良すべきだと説いた。","vec":{"A15":-10,"A16":-6,"A18":5,"A6":5,"A7":6,"A3":-2,"A10":-6,"A5":-4,"A14":-4}},{"cat":"ロシア","name":"トルストイ","years":"1828–1910","kw":"非暴力、愛、簡素な生活","bio":"『戦争と平和』の作家。晩年は国家や教会の権威を否定し、暴力によって悪に抵抗することを退ける非暴力と、農民的な簡素な生活を説いた。ガンディーに影響を与えた。","vec":{"A11":8,"A12":8,"A16":9,"A15":7,"A17":7,"A14":8,"A10":-6,"A6":-4,"A3":4,"A19":8,"A20":9,"A21":4}},{"cat":"ロシア","name":"ドストエフスキー","years":"1821–1881","kw":"「神がなければすべてが許される」、苦悩と救い","bio":"『罪と罰』『カラマーゾフの兄弟』の作家。神なき合理主義や超人思想が人間を破滅に導くことを描き、苦悩を通じた魂の救いと、他者への愛による連帯を問うた。","vec":{"A10":-9,"A6":5,"A18":7,"A17":5,"A5":-5,"A7":6,"A16":-4,"A2":7,"A19":8,"A20":8,"A21":7}},{"cat":"近代","name":"ダーウィン","years":"1809–1882","kw":"自然選択による進化","bio":"『種の起源』で、生物は自然選択によって長い時間をかけて進化してきたと論じた。人間も他の生物と連続した存在であると示し、人間観・世界観に大きな転換をもたらした。","vec":{"A1":8,"A10":7,"A4":6,"A18":-5,"A3":-2,"A5":-6}},{"cat":"近代","name":"ウィリアム・モリス","years":"1834–1896","kw":"アーツ・アンド・クラフツ、手仕事の喜び","bio":"大量生産による粗悪な製品と労働の喜びの喪失を批判し、職人の手仕事による美しい生活用品の復興を唱えた。社会主義者としても活動した。","vec":{"A17":7,"A13":4,"A14":8,"A18":6,"A15":5,"A4":4}},{"cat":"実存主義","name":"ヤスパース","years":"1883–1969","kw":"限界状況、実存的交わり、包括者","bio":"死・苦しみ・争い・罪といった避けられない「限界状況」に直面して挫折するとき、人は自らの実存に目覚め、超越者に出会うと説いた。他者との「愛しながらの戦い」（実存的交わり）を重んじた。","vec":{"A7":6,"A10":-6,"A8":5,"A18":4,"A16":6,"A2":5}},{"cat":"実存主義","name":"ハイデガー","years":"1889–1976","kw":"死への存在、ひと（ダス・マン）、技術への問い","bio":"人間を「世界内存在」と捉え、日常では世間の「ひと」に埋没しているが、自らの死を引き受けるとき本来の生き方に目覚めると説いた。後期には、自然を資源として駆り立てる近代技術を批判した。","vec":{"A17":9,"A10":4,"A8":5,"A7":4,"A18":6,"A4":6,"A3":5,"A5":5,"A13":5,"A16":-4}},{"cat":"実存主義","name":"サルトル","years":"1905–1980","kw":"実存は本質に先立つ、自由の刑、アンガージュマン","bio":"人間はまず存在し、その後で自分が何であるかを自ら選び取っていく（実存は本質に先立つ）と説いた。人間は自由であることから逃れられず（自由の刑）、選択に責任を負う。社会参加（アンガージュマン）を訴えた。","vec":{"A2":10,"A8":10,"A10":9,"A1":8,"A7":-6,"A15":8,"A14":7,"A5":4,"A9":-6,"A16":5,"A18":-3,"A19":-7}},{"cat":"実存主義","name":"ボーヴォワール","years":"1908–1986","kw":"人は女に生まれるのではない、女になる","bio":"『第二の性』で、「女らしさ」は生まれつきではなく社会や文化によってつくられたものだと論じた。実存主義の立場から女性の自由と自立を訴え、現代フェミニズムの基礎を築いた。","vec":{"A9":8,"A15":9,"A8":8,"A2":6,"A10":8,"A14":6,"A21":5}},{"cat":"実存主義","name":"カミュ","years":"1913–1960","kw":"不条理、反抗、『シーシュポスの神話』","bio":"意味を求める人間と、沈黙する世界との断絶を「不条理」と呼んだ。不条理から目をそらさず、それでも生きることを肯定する「反抗」を説いた。暴力や全体主義に反対した。","vec":{"A1":10,"A8":8,"A10":9,"A11":5,"A15":5,"A16":6,"A13":3,"A4":4}},{"cat":"現象学","name":"フッサール","years":"1859–1938","kw":"現象学、判断停止（エポケー）、生活世界","bio":"「事象そのものへ」をスローガンに、思い込みをいったん括弧に入れる判断停止（エポケー）によって、意識に現れるものを厳密に記述する現象学を創始した。晩年は科学の根にある生活世界に注目した。","vec":{"A5":-6,"A18":2,"A7":-3,"A17":4,"A1":-3,"A10":-2,"A3":-3,"A9":-2,"A8":2}},{"cat":"現象学","name":"メルロ＝ポンティ","years":"1908–1961","kw":"身体の現象学、知覚の優位","bio":"意識と身体を切り離すデカルト的な二元論を批判し、世界を生きる身体こそが知覚と意味の源だと論じた。","vec":{"A18":9,"A7":6,"A5":4,"A4":5,"A9":3,"A10":5,"A2":4,"A15":4,"A1":3,"A13":4}},{"cat":"生の哲学","name":"ベルクソン","years":"1859–1941","kw":"生の躍動（エラン・ヴィタール）、直観、純粋持続","bio":"時計で測る時間とは違う、意識が体験する「純粋持続」を重んじ、生命は「生の躍動」によって創造的に進化すると説いた。分析的な知性より直観を真の認識とした。","vec":{"A18":10,"A3":-3,"A1":-3,"A2":7,"A10":-3,"A4":5,"A16":6}},{"cat":"プラグマティズム","name":"パース","years":"1839–1914","kw":"プラグマティズムの創始、可謬主義","bio":"ある概念の意味は、それが実際にどのような結果をもたらすかで明らかになると説き、プラグマティズムを創始した。知識はつねに誤りうる（可謬主義）とし、探究の共同体を重んじた。","vec":{"A5":2,"A18":-6,"A7":4,"A3":-5,"A10":-2,"A1":-3,"A17":-3,"A16":4,"A9":3}},{"cat":"プラグマティズム","name":"W.ジェームズ","years":"1842–1910","kw":"真理の有用性、根本的経験論、宗教的経験","bio":"ある考えが真理かどうかは、それが生活の中で有用に働くかどうかで決まると説いた。宗教的な信念も、人の生を豊かにするなら信じる権利があるとした。心理学者としても活躍した。","vec":{"A5":7,"A18":5,"A2":8,"A10":-3,"A3":-3,"A8":6}},{"cat":"プラグマティズム","name":"デューイ","years":"1859–1952","kw":"道具主義、創造的知性、民主主義と教育","bio":"知性は問題を解決するための道具だとし、経験を通じて学ぶ教育を重んじた。民主主義を、政治制度にとどまらない、共に生きる生活様式だと捉えた。","vec":{"A5":6,"A3":-8,"A18":2,"A15":7,"A7":6,"A10":6,"A14":5,"A17":-4,"A9":5}},{"cat":"心理学","name":"フロイト","years":"1856–1939","kw":"無意識、エス・自我・超自我、精神分析","bio":"人間の心の大部分は意識できない無意識にあり、抑圧された性的欲望などが行動を左右していると説いた。心をエス・自我・超自我の3つの層からなるものとし、精神分析を創始した。","vec":{"A9":7,"A6":6,"A2":-7,"A10":9,"A18":-3,"A1":5,"A5":-3,"A19":-8,"A20":-8,"A21":-5}},{"cat":"心理学","name":"ユング","years":"1875–1961","kw":"集合的無意識、元型、個性化","bio":"個人の無意識の奥に、人類に共通する集合的無意識があり、神話や夢に現れる元型（アーキタイプ）を生み出すと説いた。心の全体性を実現する「個性化」を人生の課題とした。","vec":{"A18":8,"A7":5,"A10":-4,"A1":-5,"A9":4,"A8":4}},{"cat":"心理学","name":"アドラー","years":"1870–1937","kw":"劣等感の補償、目的論、共同体感覚","bio":"人間の行動は過去の原因よりも未来の目的によって決まると考え、劣等感とその補償に注目した。他者への貢献や共同体への所属感（共同体感覚）を心の健康の鍵とした。","vec":{"A2":9,"A9":-7,"A7":6,"A8":6,"A6":-5,"A10":5,"A16":7,"A12":-3,"A3":-3,"A15":3,"A11":-2}},{"cat":"社会哲学","name":"フロム","years":"1900–1980","kw":"自由からの逃走、持つことと在ること","bio":"近代人は自由を得たものの、孤独と不安に耐えられず、権威に服従することで自由から逃れようとした。それがファシズムを支えたと分析した。愛は技術であり、能動的な態度だと説いた。","vec":{"A9":7,"A12":5,"A7":5,"A15":6,"A14":6,"A6":-4,"A19":6,"A20":5,"A21":10}},{"cat":"フランクフルト学派","name":"ホルクハイマー、アドルノ","years":"1895–1973（ホルクハイマー）、1903–1969（アドルノ）","kw":"道具的理性批判、文化産業、『啓蒙の弁証法』","bio":"自然を支配する手段として発達した理性（道具的理性）が、人間をも支配し、野蛮へと転化したと論じた。大衆文化を画一化された「文化産業」として批判した。","vec":{"A17":8,"A3":6,"A9":9,"A15":6,"A14":7,"A5":4,"A13":4}},{"cat":"フランクフルト学派","name":"マルクーゼ","years":"1898–1979","kw":"一次元的人間、抑圧的寛容","bio":"豊かな産業社会は人々の欲望を管理し、批判の力を失った「一次元的人間」を生み出していると論じた。1960年代の学生運動に影響を与えた。","vec":{"A9":9,"A17":7,"A15":9,"A14":8,"A10":8,"A5":5,"A6":-4,"A16":6,"A13":4,"A12":-3}},{"cat":"フランクフルト学派","name":"ベンヤミン","years":"1892–1940","kw":"アウラの喪失、複製技術時代の芸術、歴史の天使","bio":"写真や映画などの複製技術によって、芸術作品が持つ一回限りの「アウラ」が失われると論じた。進歩の歴史観を批判し、敗者の側から歴史を見ることを説いた。","vec":{"A3":7,"A13":6,"A17":5,"A9":6,"A14":6,"A10":-2,"A5":5,"A15":6,"A16":4,"A18":4}},{"cat":"フランクフルト学派","name":"ハーバーマス","years":"1929–","kw":"対話的理性、公共圏、討議倫理","bio":"道具的理性とは別に、互いに理解し合うための対話的（コミュニケーション的）理性があると説いた。対等な市民が自由に議論する公共圏と、討議を通じた合意形成を民主主義の基盤とした。","vec":{"A5":-5,"A18":-8,"A7":5,"A15":6,"A16":8,"A3":-5,"A11":6,"A14":5}},{"cat":"政治哲学","name":"アーレント","years":"1906–1975","kw":"労働・仕事・活動、全体主義の起源、悪の陳腐さ","bio":"人間の営みを労働・仕事・活動に分け、言葉を交わして共同世界をつくる「活動」こそが人間らしさだとした。ナチスの官僚アイヒマンの裁判を見て、思考をやめた凡庸な人間が巨悪をなす「悪の陳腐さ」を指摘した。","vec":{"A9":-3,"A7":6,"A15":3,"A2":7,"A11":6,"A17":4,"A16":3,"A18":-3}},{"cat":"倫理学","name":"レヴィナス","years":"1906–1995","kw":"他者の顔、無限の責任","bio":"自己の理解に回収できない他者の「顔」に出会うとき、私は他者への無限の責任を負うと説いた。自己中心の哲学を批判し、倫理を哲学の出発点とした。","vec":{"A7":9,"A11":8,"A10":-5,"A16":6,"A5":-3,"A6":-2,"A2":4,"A8":-4,"A12":-2,"A9":-2,"A19":9,"A20":6}},{"cat":"構造主義","name":"ソシュール","years":"1857–1913","kw":"言語の恣意性、ラング、差異の体系","bio":"言葉とそれが指すものの結びつきに必然性はなく（恣意性）、言語は差異の体系だと説いた。人間は言語によって世界を区切っているという考えは、構造主義の出発点となった。","vec":{"A5":7,"A9":8,"A7":5,"A2":-4,"A18":-5,"A16":3,"A10":3,"A1":3}},{"cat":"構造主義","name":"レヴィ＝ストロース","years":"1908–2009","kw":"構造主義、野生の思考","bio":"未開とされる社会の神話や親族関係を分析し、その背後に無意識の構造があることを示した。西洋文明の思考が優れているわけではないとして、西洋中心主義と進歩史観を批判した。","vec":{"A9":10,"A3":6,"A5":7,"A2":-7,"A16":6,"A4":5,"A7":6,"A18":-3}},{"cat":"ポスト構造主義","name":"フーコー","years":"1926–1984","kw":"権力と知、規律訓練、生権力","bio":"狂気・監獄・性などの歴史を分析し、知と権力が結びついて人々を「正常な人間」へと規格化していると論じた。権力は上から抑えつけるだけでなく、人々の身体や生き方を内側からつくり出すと指摘した。","vec":{"A9":10,"A5":9,"A15":8,"A10":8,"A2":-6,"A7":5,"A3":5,"A18":-2}},{"cat":"ポスト構造主義","name":"デリダ","years":"1930–2004","kw":"脱構築、差延","bio":"西洋哲学が前提にしてきた「話し言葉/書き言葉」「本質/現象」などの二項対立を問い直し、そこに隠れた序列を解体する脱構築を唱えた。意味は決して一つに確定しないとした。","vec":{"A5":10,"A15":6,"A9":6,"A16":6,"A10":4,"A7":5,"A2":-2,"A13":5,"A11":3,"A18":-2}},{"cat":"ポスト構造主義","name":"ドゥルーズ","years":"1925–1995","kw":"差異と反復、リゾーム、生成変化","bio":"同一性ではなく差異そのものを肯定する哲学を展開した。ガタリとともに、中心や階層のない網状のつながり「リゾーム」のイメージで、固定した秩序から逃れ続ける生き方を描いた。","vec":{"A5":9,"A15":9,"A7":6,"A8":7,"A1":6,"A18":5,"A10":8}},{"cat":"ポストモダン","name":"リオタール","years":"1924–1998","kw":"大きな物語の終焉、ポストモダン","bio":"進歩や解放といった、知や社会を正当化してきた「大きな物語」が信用を失った時代をポストモダンと呼んだ。","vec":{"A3":6,"A5":9,"A15":4,"A16":4,"A9":5,"A10":5,"A13":5,"A17":4,"A7":4}},{"cat":"ポストモダン","name":"ボードリヤール","years":"1929–2007","kw":"消費社会、シミュラークル","bio":"現代人はモノの実用性ではなく、他人との違いを示す記号として消費していると論じた。現実よりもコピーやイメージ（シミュラークル）が先行する社会を描いた。","vec":{"A9":8,"A5":9,"A17":6,"A3":5,"A15":2,"A14":4,"A13":5,"A12":3,"A10":5}},{"cat":"分析哲学","name":"ウィトゲンシュタイン","years":"1889–1951","kw":"語りえぬものについては沈黙せよ、言語ゲーム","bio":"前期には、言語は世界を写し出す像であり、倫理や神のような「語りえぬもの」については沈黙しなければならないとした。後期には、言葉の意味はその使われ方（言語ゲーム）の中で決まると考え直した。","vec":{"A5":6,"A18":4,"A7":5,"A9":5,"A13":3,"A10":-2,"A12":4,"A11":3,"A8":-2,"A1":3}},{"cat":"分析哲学","name":"ラッセル","years":"1872–1970","kw":"論理分析、平和運動、宗教批判","bio":"論理学・数学の基礎づけに取り組み、分析哲学を築いた一人。核兵器廃絶を訴える平和運動を率い、宗教を不安から生まれたものとして批判した。","vec":{"A18":-9,"A5":-7,"A10":9,"A16":9,"A15":7,"A3":-5,"A1":7}},{"cat":"科学哲学","name":"ポパー","years":"1902–1994","kw":"反証可能性、開かれた社会","bio":"科学理論の条件は、誤りであると示される可能性（反証可能性）にあると説いた。歴史の法則を掲げる全体主義を批判し、試行錯誤で少しずつ改良していく「開かれた社会」を擁護した。","vec":{"A5":-5,"A18":-8,"A15":3,"A3":-3,"A2":6,"A14":-2,"A16":6,"A10":6}},{"cat":"科学哲学","name":"クーン","years":"1922–1996","kw":"パラダイム、科学革命","bio":"科学は一直線に進歩するのではなく、ある時代の科学者が共有する枠組み（パラダイム）が根本から入れ替わる「科学革命」によって変化すると論じた。","vec":{"A5":7,"A9":6,"A3":4,"A18":3,"A10":3,"A15":3,"A2":-3}},{"cat":"政治哲学","name":"ロールズ","years":"1921–2002","kw":"公正としての正義、無知のヴェール、格差原理","bio":"自分がどんな立場に生まれるかわからない「無知のヴェール」のもとで人々が選ぶ原理こそ正義だと考えた。基本的自由の平等と、最も不遇な人の利益になる限りでの格差だけを認める格差原理を説いた。","vec":{"A14":8,"A11":7,"A9":6,"A15":5,"A7":-4,"A18":-7,"A16":2,"A5":-4}},{"cat":"政治哲学","name":"ノージック","years":"1938–2002","kw":"最小国家、権原理論、リバタリアニズム","bio":"正当に手に入れた財産への権利は絶対であり、国家による再分配はその侵害だと論じた。国家の役割を治安や契約の保護に限る最小国家を支持した。","vec":{"A14":-10,"A15":6,"A7":-9,"A11":8,"A9":-6,"A2":6}},{"cat":"経済思想","name":"ハイエク","years":"1899–1992","kw":"自生的秩序、計画経済批判、『隷従への道』","bio":"社会の知識は無数の人々に分散しているため、政府が経済を計画しようとすると失敗し、人々を隷従させると論じた。市場や慣習のように、人が設計せずに自然に生まれた秩序（自生的秩序）を重んじた。","vec":{"A14":-10,"A15":-3,"A5":3,"A18":3,"A9":3,"A17":-3,"A3":-4,"A16":4}},{"cat":"経済思想","name":"フリードマン","years":"1912–2006","kw":"新自由主義、マネタリズム、『選択の自由』","bio":"政府の市場介入を最小限にすべきだとする新自由主義の経済学者。規制緩和や民営化を唱え、1980年代以降の経済政策に大きな影響を与えた。","vec":{"A14":-10,"A15":4,"A7":-6,"A9":-6,"A17":-5,"A3":-6}},{"cat":"経済思想","name":"ケインズ","years":"1883–1946","kw":"有効需要、政府の積極財政","bio":"不況のときは市場に任せても失業は解消しないとして、政府が公共投資などで需要をつくり出すべきだと説いた。","vec":{"A14":5,"A3":-4,"A9":6,"A15":2,"A18":-5,"A10":4,"A16":4,"A6":-2,"A17":-3,"A11":-4}},{"cat":"経済思想","name":"カール・ポランニー","years":"1886–1964","kw":"『大転換』、社会に埋め込まれた経済","bio":"本来、経済は社会関係の中に埋め込まれていたが、市場経済が社会から切り離され、逆に社会を支配するようになったと論じた。","vec":{"A14":8,"A9":7,"A7":6,"A17":4,"A3":3,"A15":3,"A6":-3,"A4":4,"A16":-2,"A10":3}},{"cat":"政治哲学","name":"サンデル、マッキンタイア（共同体主義）","years":"1953–（サンデル）、1929–2025（マッキンタイア）","kw":"負荷ありし自己、共通善、物語的自己","bio":"個人は共同体の歴史や関係から切り離された「負荷なき自己」ではなく、共同体の中で形成されると説いた。何が善い生き方かという共通善を、公共の場で議論すべきだとした。","vec":{"A7":9,"A15":-4,"A16":-5,"A14":4,"A8":-5,"A5":-3,"A9":4}},{"cat":"政治哲学","name":"チャールズ・テイラー","years":"1931–","kw":"承認の政治、自己の源泉、世俗の時代","bio":"人のアイデンティティは他者からの承認によって形づくられると論じ、少数派の文化を尊重する「承認の政治」を唱えた。近代的な自己の成り立ちを歴史的にたどった。","vec":{"A7":8,"A16":2,"A15":3,"A10":-4,"A8":-3,"A9":5}},{"cat":"経済思想","name":"アマルティア・セン","years":"1933–","kw":"潜在能力（ケイパビリティ）、人間の安全保障","bio":"豊かさを所得の量ではなく、人が実際に選び取れる生き方の幅（潜在能力）で測るべきだと説いた。飢饉の研究から、民主主義と情報の自由の重要性を示した。","vec":{"A14":8,"A16":8,"A9":7,"A11":-3,"A15":6,"A18":-6,"A2":5,"A10":4,"A3":-5,"A5":-3}},{"cat":"倫理学","name":"ヌスバウム","years":"1947–","kw":"ケイパビリティ・アプローチ、感情の知性","bio":"センとともにケイパビリティ・アプローチを発展させ、すべての人に保障されるべき中心的な潜在能力のリストを示した。感情には理性的な判断が含まれると論じた。","vec":{"A14":8,"A16":8,"A18":4,"A5":-5,"A15":6,"A11":-3,"A10":3,"A7":4,"A9":5,"A13":-2}},{"cat":"倫理学","name":"ギリガン","years":"1936–","kw":"ケアの倫理","bio":"正義や権利で判断する倫理とは別に、具体的な関係の中で他者の必要に応える「ケアの倫理」があると論じた。","vec":{"A7":9,"A11":-4,"A18":5,"A5":5,"A9":5,"A15":5,"A6":-4,"A14":4,"A16":-2,"A2":2,"A20":-6}},{"cat":"宗教思想","name":"シモーヌ・ヴェイユ","years":"1909–1943","kw":"重力と恩寵、根をもつこと、注意","bio":"工場労働に身を投じて労働者の不幸を体験し、神の恩寵と他者への注意深さを説いた。人間には土地や共同体に根をもつことが必要だと論じた。","vec":{"A10":-9,"A7":7,"A12":5,"A14":7,"A16":-2,"A11":8,"A19":9,"A20":7,"A21":6}},{"cat":"宗教思想","name":"ブーバー","years":"1878–1965","kw":"我と汝","bio":"世界との関わりには、相手を対象として扱う「我‐それ」と、全人格で向き合う「我‐汝」の2つがあると説いた。","vec":{"A7":9,"A10":-7,"A18":6,"A11":4,"A5":-3,"A16":4,"A6":-4,"A12":3,"A2":4,"A19":5}},{"cat":"宗教思想","name":"ティリッヒ","years":"1886–1965","kw":"究極的関心、存在への勇気","bio":"信仰を、人が最終的に関心を寄せるもの（究極的関心）として捉え直した。不安や無意味に直面しながらも生を引き受ける「存在への勇気」を説いた。","vec":{"A10":-7,"A8":2,"A18":4,"A5":-3,"A2":4,"A15":3,"A7":-3,"A13":3,"A1":-3}},{"cat":"宗教思想","name":"ニーバー","years":"1892–1971","kw":"キリスト教現実主義、平静の祈り","bio":"人間の罪深さと権力の現実を直視しつつ、正義を追求するキリスト教現実主義を説いた。「変えられないものを受け入れる平静さ、変えられるものを変える勇気」の祈りで知られる。","vec":{"A6":7,"A10":-8,"A15":2,"A12":4,"A16":-2,"A11":-3,"A2":4,"A9":4,"A14":4,"A5":-4,"A3":-2}},{"cat":"生命倫理","name":"シュヴァイツァー","years":"1875–1965","kw":"生命への畏敬","bio":"神学者・医師として、アフリカで医療活動に生涯を捧げた。生きようとするすべての生命を大切にする「生命への畏敬」を倫理の根本とした。","vec":{"A4":9,"A6":-5,"A11":6,"A10":-6,"A16":8,"A7":6}},{"cat":"非暴力","name":"ガンディー","years":"1869–1948","kw":"非暴力、真理の把持（サティヤーグラハ）、自治（スワラージ）","bio":"インド独立運動の指導者。暴力を使わずに不正に抵抗する非暴力・不服従の運動を展開した。真理を固く守ること（サティヤーグラハ）を説き、簡素な生活と村落の自立をめざした。","vec":{"A11":10,"A12":8,"A17":8,"A10":-8,"A6":-6,"A16":3,"A14":7,"A4":6,"A7":6,"A15":4,"A19":8,"A20":8,"A21":7}},{"cat":"非暴力","name":"キング牧師","years":"1929–1968","kw":"公民権運動、非暴力抵抗、「私には夢がある」","bio":"アメリカの黒人差別撤廃を求める公民権運動を指導した牧師。ガンディーに学んだ非暴力の抵抗を貫き、人種を越えた平等な社会の夢を語った。","vec":{"A15":8,"A11":8,"A10":-8,"A6":-5,"A16":6,"A14":6,"A9":6,"A3":-6,"A19":10,"A20":9,"A21":6}},{"cat":"宗教思想","name":"マザー・テレサ","years":"1910–1997","kw":"最も貧しい人への奉仕、愛の反対は無関心","bio":"カトリックの修道女として、インドのコルカタで貧しい人や死を待つ人々の世話に生涯を捧げた。「愛の反対は憎しみではなく無関心である」という言葉で知られる。","vec":{"A10":-10,"A7":7,"A12":5,"A16":7,"A8":-8,"A11":4,"A15":-4,"A19":10,"A20":9,"A21":7}},{"cat":"環境倫理","name":"ハンス・ヨナス","years":"1903–1993","kw":"責任という原理、未来世代への責任","bio":"現代の技術は人類や自然を滅ぼしうる力をもったため、まだ生まれていない未来世代に対する責任を倫理の中心に置くべきだと説いた。","vec":{"A17":9,"A4":7,"A11":6,"A15":-3,"A3":3,"A10":-3,"A1":-3,"A16":5,"A7":5,"A5":-5,"A14":2}},{"cat":"環境倫理","name":"レイチェル・カーソン","years":"1907–1964","kw":"『沈黙の春』、センス・オブ・ワンダー","bio":"農薬の大量使用による生態系の破壊を『沈黙の春』で告発し、環境保護運動のきっかけをつくった。自然の神秘に目を見はる感性（センス・オブ・ワンダー）の大切さを説いた。","vec":{"A4":10,"A17":8,"A18":5,"A13":4,"A7":6,"A12":4,"A10":3,"A14":3,"A16":5,"A15":4}},{"cat":"環境倫理","name":"レオポルド","years":"1887–1948","kw":"土地倫理","bio":"倫理の対象を人間同士から、土壌・水・植物・動物を含む「土地」全体にまで広げるべきだと説いた。","vec":{"A4":10,"A7":7,"A17":5,"A12":4,"A18":4,"A13":4,"A11":5,"A14":2,"A3":3}},{"cat":"環境倫理","name":"ディープエコロジー（アルネ・ネス）","years":"1912–2009","kw":"生命圏平等主義、エコロジカルな自己実現","bio":"人間の役に立つから自然を守るという浅い環境主義を批判し、すべての生命に固有の価値があるとした。自己を自然全体へと広げていく自己実現を説いた。","vec":{"A4":10,"A17":8,"A7":9,"A12":7,"A14":5,"A3":3}},{"cat":"倫理学","name":"ピーター・シンガー","years":"1946–","kw":"動物の解放、効果的利他主義","bio":"功利主義の立場から、苦しみを感じる能力をもつ動物の利益も平等に配慮すべきだと説いた。遠くの貧しい人を助ける義務を論じ、効果的利他主義に影響を与えた。","vec":{"A11":-10,"A4":8,"A16":10,"A10":9,"A14":7,"A18":-8,"A15":7,"A20":9}},{"cat":"倫理学","name":"パーフィット","years":"1942–2017","kw":"人格の同一性、未来世代","bio":"人格の同一性は思われているほど重要ではないと論じ、自己へのこだわりを和らげる視点を示した。未来世代への倫理を本格的に論じた。","vec":{"A7":7,"A10":8,"A18":-8,"A11":-4,"A5":-6,"A1":5,"A2":-3,"A16":7,"A14":4,"A12":3}},{"cat":"心の哲学","name":"ネーゲル","years":"1937–","kw":"「コウモリであるとはどのようなことか」","bio":"意識の主観的な側面は物理学では説明しきれないと論じた。客観的な視点と主観的な視点の緊張を探究した。","vec":{"A10":3,"A5":-5,"A18":-5,"A1":3,"A7":-3,"A2":-2,"A11":4,"A14":4,"A16":4}},{"cat":"心の哲学","name":"デネット","years":"1942–2024","kw":"意識の説明、自然主義","bio":"意識や自由意志を、進化と脳の働きから自然主義的に説明しようとした。宗教も自然現象として研究すべきだとした。","vec":{"A10":10,"A1":8,"A18":-8,"A2":2,"A17":-4,"A5":-5,"A7":3,"A3":-5,"A15":5,"A12":-2}},{"cat":"科学思想","name":"ドーキンス","years":"1941–","kw":"利己的な遺伝子、ミーム、無神論","bio":"生物は遺伝子が自らを複製するための乗り物だとする「利己的な遺伝子」の視点を広めた。宗教を批判する代表的な無神論者。","vec":{"A10":10,"A1":9,"A18":-9,"A5":-7,"A17":-4,"A2":-4,"A3":-4,"A6":3,"A15":5,"A16":4,"A4":3}},{"cat":"精神分析","name":"ラカン","years":"1901–1981","kw":"鏡像段階、欲望は他者の欲望","bio":"幼児は鏡に映った像を通じて自己を形成すると論じた（鏡像段階）。人間の欲望は言語や他者によって構造化されていると説いた。","vec":{"A9":8,"A7":6,"A5":7,"A2":-5,"A10":6,"A18":-3,"A6":4,"A12":2,"A1":5}},{"cat":"記号論","name":"ロラン・バルト","years":"1915–1980","kw":"作者の死、神話作用","bio":"作品の意味は作者の意図ではなく読者によって生み出されると論じた（作者の死）。広告や大衆文化に潜むイデオロギーを分析した。","vec":{"A5":9,"A9":7,"A13":6,"A15":5,"A7":4,"A10":5,"A18":3,"A2":-3,"A19":-6,"A21":-7}},{"cat":"社会学","name":"ブルデュー","years":"1930–2002","kw":"文化資本、ハビトゥス","bio":"学歴や教養、趣味などの文化資本が家庭を通じて受け継がれ、社会階層を再生産していると論じた。","vec":{"A9":10,"A14":7,"A15":6,"A5":5,"A13":6,"A2":-6,"A10":5,"A16":3,"A7":4,"A18":-4}},{"cat":"プラグマティズム","name":"ローティ","years":"1931–2007","kw":"反基礎づけ主義、リベラル・アイロニスト","bio":"真理の確固たる基礎を求める哲学を退け、自分の信念が偶然的だと知りつつ、残酷さを減らすことに努める「リベラル・アイロニスト」を理想とした。","vec":{"A5":9,"A15":6,"A11":-4,"A16":5,"A10":7,"A3":-4}},{"cat":"政治哲学","name":"バーリン","years":"1909–1997","kw":"二つの自由概念、価値多元論","bio":"自由を「干渉されない自由（消極的自由）」と「自分を支配する自由（積極的自由）」に区別し、後者が全体主義に転じる危険を指摘した。人間の価値は多元的で、すべてが調和するとは限らないと説いた。","vec":{"A5":5,"A7":-5,"A15":4,"A16":2,"A11":4,"A9":-3,"A14":-2,"A3":3,"A10":4,"A18":-3,"A2":5}},{"cat":"保守主義","name":"オークショット","years":"1901–1990","kw":"保守的であること、合理主義批判","bio":"政治を抽象的な理論で設計しようとする合理主義を批判し、実践の中で培われた知恵と、なじみのものを楽しむ保守的な気質を擁護した。","vec":{"A15":-8,"A18":7,"A12":5,"A14":-4,"A3":2,"A5":3,"A9":3,"A16":-3,"A7":4,"A17":3,"A13":3}},{"cat":"政治思想","name":"アイン・ランド","years":"1905–1982","kw":"客観主義、合理的利己主義","bio":"自己の幸福を追求する理性的な利己心こそ道徳的だとし、自由放任の資本主義を擁護した。小説『肩をすくめるアトラス』で知られる。","vec":{"A14":-10,"A7":-10,"A5":-9,"A18":-9,"A8":8,"A10":9,"A12":-9,"A9":-9,"A17":-7}},{"cat":"技術批判","name":"イリイチ","years":"1926–2002","kw":"脱学校論、コンヴィヴィアリティ、シャドウ・ワーク","bio":"学校や医療などの制度が、人々の自立的な能力を奪っていると批判した。人間が道具を使いこなし、共に自律的に生きる「コンヴィヴィアリティ（自立共生）」を説いた。","vec":{"A17":9,"A15":6,"A9":8,"A7":6,"A3":3,"A14":4}},{"cat":"技術批判","name":"ジャック・エリュール","years":"1912–1994","kw":"技術社会、技術の自律性","bio":"技術は人間の道具にとどまらず、効率を至上の価値として社会全体を自らの論理で動かす自律的な力になっていると論じた。","vec":{"A17":10,"A9":8,"A10":-6,"A3":3,"A15":3,"A12":4,"A5":-3,"A7":4,"A16":-2,"A14":3}},{"cat":"メディア論","name":"マクルーハン","years":"1911–1980","kw":"メディアはメッセージ、グローバル・ヴィレッジ","bio":"伝えられる内容よりも、メディアそのものの形式が人間の感覚や社会を変えると論じた（メディアはメッセージ）。電子メディアによって世界が一つの村のようになると予見した。","vec":{"A9":7,"A16":6,"A17":2,"A3":4,"A18":4,"A7":5,"A5":4}},{"cat":"社会学","name":"ルーマン","years":"1927–1998","kw":"社会システム理論、オートポイエーシス","bio":"社会を、人間ではなくコミュニケーションの連鎖からなる自己産出的なシステムとして捉えた。","vec":{"A9":10,"A7":5,"A5":7,"A2":-6,"A18":-6,"A10":6,"A11":-2,"A16":4,"A3":2}},{"cat":"社会学","name":"バウマン","years":"1925–2017","kw":"リキッド・モダニティ","bio":"固定した制度や共同体が溶けて流動化した現代社会を「液状化する近代」と呼び、個人が不安と選択を一人で背負う状況を描いた。","vec":{"A9":7,"A3":5,"A7":5,"A17":4,"A14":5,"A16":5,"A5":5,"A15":3,"A12":3}},{"cat":"社会学","name":"ウルリッヒ・ベック","years":"1944–2015","kw":"リスク社会","bio":"現代は豊かさの分配よりも、科学技術が生み出すリスクの分配が問題となる「リスク社会」だと論じた。","vec":{"A17":7,"A9":6,"A16":7,"A3":3,"A14":4,"A15":4,"A10":4,"A5":4,"A7":3}},{"cat":"ポストコロニアル","name":"ファノン","years":"1925–1961","kw":"『黒い皮膚・白い仮面』、脱植民地化","bio":"植民地支配が、支配される側の心にまで劣等感を植えつけることを分析した精神科医。アルジェリア独立闘争に加わった。","vec":{"A9":9,"A15":10,"A14":7,"A16":-3,"A11":-5,"A2":4,"A10":5,"A6":4,"A18":3,"A8":5}},{"cat":"ポストコロニアル","name":"サイード","years":"1935–2003","kw":"オリエンタリズム","bio":"西洋が「東洋」を非合理的で遅れたものとして描いてきた言説（オリエンタリズム）が、植民地支配と結びついていたと批判した。","vec":{"A9":8,"A5":6,"A16":7,"A15":6,"A14":4,"A11":4,"A18":2,"A10":3,"A7":3}},{"cat":"フェミニズム","name":"ジュディス・バトラー","years":"1956–","kw":"『ジェンダー・トラブル』、パフォーマティヴィティ","bio":"ジェンダーは生まれつきの本質ではなく、繰り返される言動（パフォーマンス）によってつくられると論じた。","vec":{"A9":8,"A5":8,"A15":9,"A7":5,"A10":6,"A14":6,"A16":6,"A8":6,"A2":-2}},{"cat":"フェミニズム","name":"ハラウェイ","years":"1944–","kw":"サイボーグ宣言、伴侶種","bio":"人間と機械、人間と動物、自然と文化の境界を問い直す「サイボーグ」の比喩を用いて、新しいフェミニズムを構想した。","vec":{"A4":6,"A17":-3,"A5":7,"A7":7,"A15":8,"A14":6,"A16":5,"A9":6,"A10":5,"A1":4}},{"cat":"政治思想","name":"ネグリ＝ハート","years":"1933–2023（ネグリ）、1960–（ハート）","kw":"〈帝国〉、マルチチュード","bio":"グローバル化した世界の新しい支配のかたちを国境のない〈帝国〉と呼び、それに対抗する多様な人々の連帯（マルチチュード）を論じた。","vec":{"A14":9,"A15":9,"A16":8,"A9":8,"A10":6,"A7":5,"A3":-3,"A5":5,"A17":-2}},{"cat":"経済思想","name":"ピケティ","years":"1971–","kw":"『21世紀の資本』、r>g","bio":"長期の統計データから、資本の収益率が経済成長率を上回る（r>g）ため、放置すれば格差が拡大すると示した。グローバルな資産課税を提案した。","vec":{"A14":9,"A9":8,"A16":7,"A18":-7,"A15":5,"A10":4,"A11":-3,"A3":-3,"A5":-3,"A2":3}},{"cat":"技術思想","name":"トランスヒューマニズム（ボストロム）","years":"1973–（ボストロム）","kw":"技術による人間拡張、実存的リスク","bio":"科学技術によって人間の知能・寿命・身体を拡張し、生物としての限界を超えることを肯定する立場。ボストロムは同時に、人類を滅ぼしうるリスクの研究も主導した。","vec":{"A17":-9,"A3":-8,"A10":8,"A18":-9,"A8":6,"A4":-7,"A11":-6,"A16":6}},{"cat":"技術思想","name":"技術楽観論・シンギュラリティ（カーツワイル）","years":"1948–（カーツワイル）","kw":"シンギュラリティ、技術進歩の加速","bio":"技術の進歩は指数関数的に加速し、やがて人工知能が人間の知能を超える技術的特異点（シンギュラリティ）が訪れるという見方。人間と機械の融合を肯定的に描く。","vec":{"A17":-10,"A3":-10,"A10":7,"A4":-8,"A14":-5,"A18":-6}},{"cat":"歴史思想","name":"ハラリ","years":"1976–","kw":"『サピエンス全史』、虚構を信じる力","bio":"人類が大規模に協力できたのは、国家・貨幣・宗教といった虚構を共有する力のおかげだと論じた。AIとバイオ技術がもたらす未来に警鐘を鳴らした。","vec":{"A5":8,"A9":7,"A10":8,"A17":5,"A12":5,"A1":8,"A16":7}},{"cat":"実践哲学","name":"マインドフルネス・新ストア主義","years":"20世紀後半〜","kw":"今この瞬間への気づき、コントロールできるものに集中","bio":"仏教の瞑想から宗教色を除いたマインドフルネスや、ストア派の知恵を日常に生かす新ストア主義など、心の平静を実践的に養う現代の潮流。","vec":{"A12":9,"A18":6,"A7":4,"A2":-3,"A10":3,"A13":4,"A9":-4,"A8":-2,"A3":4,"A15":-1}},{"cat":"思潮","name":"世俗的ヒューマニズム","years":"20世紀〜","kw":"宗教に頼らない倫理、理性と科学","bio":"神や超自然を前提とせず、理性・科学・人間への共感に基づいて倫理と生きる意味を築こうとする立場。","vec":{"A10":10,"A8":8,"A18":-7,"A3":-6,"A16":7,"A15":6,"A1":7,"A5":-4}},{"cat":"仏教","name":"ティク・ナット・ハン","years":"1926–2022","kw":"エンゲージド・ブッディズム、インタービーイング","bio":"ベトナム戦争の中で、瞑想と社会活動を結びつけた「行動する仏教」を説いた。あらゆるものは互いに依存し合って存在する（インタービーイング）と教えた。","vec":{"A7":10,"A12":9,"A11":6,"A16":8,"A4":8,"A18":6,"A6":-5,"A3":6,"A19":7,"A20":8,"A21":8}},{"cat":"宗教思想","name":"クリシュナムルティ","years":"1895–1986","kw":"権威の否定、条件づけからの自由","bio":"あらゆる宗教的・精神的権威を否定し、自分自身の思考と条件づけを観察することで心が自由になると説いた。","vec":{"A15":7,"A18":7,"A12":7,"A7":6,"A9":4,"A5":6}},{"cat":"インド","name":"バラモン教・ウパニシャッド","years":"前8〜前5世紀頃（ウパニシャッド）","kw":"梵我一如、輪廻と解脱、カルマ","bio":"宇宙の根本原理ブラフマン（梵）と個人の本質アートマン（我）は同一であると悟ることで、輪廻の苦しみから解脱できると説いた。","vec":{"A1":-9,"A7":9,"A10":-9,"A3":8,"A2":-6,"A18":7,"A12":7,"A15":-6,"A5":-8,"A8":-6}},{"cat":"インド","name":"シャンカラ（不二一元論）","years":"700頃–750頃","kw":"不二一元論、マーヤー（幻影）","bio":"ブラフマンだけが唯一の実在であり、多様に見える世界は無知による幻影（マーヤー）だと説いた。","vec":{"A1":-9,"A7":10,"A10":-9,"A18":7,"A5":-8,"A12":8,"A3":8,"A2":-5,"A15":-4,"A8":-5,"A13":3}},{"cat":"インド","name":"ジャイナ教（ヴァルダマーナ）","years":"前6〜前5世紀頃（諸説あり）","kw":"不殺生（アヒンサー）、苦行、多面的な見方","bio":"徹底した不殺生と苦行によって魂を業から解放することを説いた。物事は多面的で、一つの視点からの断定はできないとする認識論も特徴。","vec":{"A11":9,"A12":9,"A4":9,"A10":-7,"A5":6,"A2":4,"A3":7,"A17":5,"A7":5,"A6":-3,"A8":-4,"A16":6}},{"cat":"インド","name":"ブッダ（初期仏教）","years":"前463頃–前383頃（諸説あり）","kw":"四諦、縁起、無我、中道、諸行無常","bio":"すべては原因と条件によって生じ（縁起）、変わらないものはなく（無常）、固定した自我もない（無我）と説いた。苦しみの原因である執着を断ち、極端を避ける中道の修行によって悟りに至る道を示した。","vec":{"A7":9,"A3":9,"A12":9,"A13":6,"A10":-3,"A1":2,"A5":2,"A18":3,"A2":-2,"A16":7,"A11":3,"A4":6,"A6":-2,"A15":2,"A19":7,"A20":9,"A21":5}},{"cat":"仏教","name":"上座部仏教","years":"前3世紀頃〜","kw":"阿羅漢、出家修行、戒律","bio":"ブッダの教えを古い形で守り、出家者が戒律と瞑想の修行によって自らの悟り（阿羅漢）をめざす仏教。スリランカや東南アジアに広まった。","vec":{"A12":9,"A7":7,"A3":8,"A15":-6,"A9":-4,"A10":-4,"A11":6}},{"cat":"仏教","name":"大乗仏教","years":"1世紀頃〜","kw":"菩薩、慈悲、衆生救済、空","bio":"自分だけの悟りではなく、すべての生きとし生けるもの（衆生）の救済をめざす菩薩の道を説いた。中国・朝鮮・日本へと広まった。","vec":{"A7":9,"A6":-6,"A16":7,"A10":-6,"A3":7,"A12":7,"A4":6}},{"cat":"インド","name":"ナーガールジュナ（竜樹）","years":"150頃–250頃","kw":"空、中観","bio":"あらゆるものは縁起によって成り立ち、それ自体で存在する固定した本質（自性）をもたない「空」であると論じた。大乗仏教の理論的な基礎を築いた。","vec":{"A5":8,"A7":9,"A3":7,"A18":2,"A10":-4,"A12":7}},{"cat":"インド","name":"ヴァスバンドゥ（世親）、無著","years":"4〜5世紀","kw":"唯識","bio":"外界の事物はすべて心（識）がつくり出したものだと説く唯識思想を体系化した。心の深層にあるアーラヤ識の考えを示した。","vec":{"A5":8,"A18":5,"A7":8,"A10":-4,"A9":4,"A12":7,"A3":7,"A1":-2,"A2":-3}},{"cat":"インド","name":"ヒンドゥー教","years":"紀元前後〜","kw":"カルマ、輪廻、ダルマ、神への献身（バクティ）","bio":"バラモン教に民間信仰が融合して成立した多神教。各人が身分や人生の段階に応じた義務（ダルマ）を果たし、神への献身（バクティ）によって解脱をめざす。","vec":{"A2":-7,"A10":-9,"A3":9,"A15":-8,"A1":-9,"A7":7,"A8":-8,"A4":5}},{"cat":"仏教","name":"チベット仏教","years":"7世紀〜","kw":"慈悲、輪廻転生、密教の修行","bio":"インド後期の大乗仏教と密教を受け継いだ仏教。生まれ変わりを前提に、すべての生き物への慈悲を育てる修行を重んじる。ダライ・ラマはその指導者の一人。","vec":{"A10":-9,"A7":9,"A3":8,"A6":-5,"A12":8,"A16":6}},{"cat":"インド","name":"タゴール","years":"1861–1941","kw":"自然との調和、普遍的人間","bio":"アジア初のノーベル文学賞を受けた詩人。自然と人間、東洋と西洋の調和を説き、偏狭なナショナリズムを批判した。","vec":{"A4":9,"A16":9,"A18":7,"A13":5,"A10":-5,"A6":-5,"A7":7,"A12":6,"A15":4,"A1":-5,"A17":4}},{"cat":"インド","name":"ヴィヴェーカーナンダ","years":"1863–1902","kw":"諸宗教の調和、実践的ヴェーダーンタ","bio":"師ラーマクリシュナの教えを受け、すべての宗教は同じ真理への異なる道だと説いた。人間の内なる神性を信じ、奉仕を重んじた。","vec":{"A10":-9,"A6":-7,"A16":7,"A7":7,"A1":-8,"A18":6,"A11":4,"A14":4,"A8":-5,"A3":5,"A12":5}},{"cat":"中国","name":"孔子","years":"前551–前479","kw":"仁、礼、徳治主義、君子","bio":"人を思いやる心（仁）と、それが外に表れた社会規範（礼）を重んじた。法や刑罰ではなく、為政者の徳によって人々を導く徳治主義を説き、身近な家族への親愛（孝悌）を仁の基本とした。","vec":{"A15":-8,"A7":8,"A6":-4,"A10":2,"A3":4,"A8":-5,"A11":5,"A16":-5,"A18":-2,"A5":-6,"A12":-2,"A14":3,"A13":-5,"A2":3,"A20":-8,"A21":6}},{"cat":"中国","name":"孟子","years":"前372頃–前289頃","kw":"性善説、四端、王道、易姓革命","bio":"人には生まれつき善への芽生え（四端）が備わっていると説いた（性善説）。武力による覇道ではなく、仁義による王道政治を主張し、民を苦しめる君主は天命を失うとした。","vec":{"A6":-10,"A11":6,"A15":-4,"A14":4,"A7":6,"A5":-6,"A1":-5,"A16":-3,"A18":3,"A2":3,"A10":-2,"A19":3,"A20":-7,"A21":4}},{"cat":"中国","name":"荀子","years":"前298頃–前235頃","kw":"性悪説、礼治主義、天人の分","bio":"人間の本性は利己的であり（性悪説）、善は後天的な努力と礼による矯正で身につくものだと説いた。天（自然）と人間の営みを区別した。","vec":{"A6":9,"A15":-7,"A9":5,"A10":5,"A4":-5,"A18":-4,"A11":4,"A16":-4,"A3":-3,"A5":-4,"A14":-2}},{"cat":"中国","name":"墨子","years":"前470頃–前390頃","kw":"兼愛、非攻、節用","bio":"家族や身内を優先する儒家の愛を差別的だと批判し、すべての人を平等に愛する兼愛を説いた。侵略戦争に反対し（非攻）、ぜいたくを戒めた。","vec":{"A16":8,"A11":-6,"A14":6,"A15":3,"A12":4,"A13":-2,"A10":-4,"A1":-4,"A6":-2,"A18":-4,"A17":-3,"A5":-5,"A20":10,"A21":5}},{"cat":"中国","name":"韓非子（法家）","years":"?–前233","kw":"法治主義、信賞必罰","bio":"人間は利によって動くものだと考え、君主は明確な法と賞罰によって国を治めるべきだと説いた。秦の中国統一の思想的基盤となった。","vec":{"A6":10,"A15":-7,"A11":-6,"A16":-8,"A9":6,"A10":5,"A18":-5,"A5":-3,"A7":-4,"A3":-4,"A14":-3}},{"cat":"中国","name":"老子","years":"前6世紀頃（諸説あり）","kw":"道、無為自然、柔弱謙下、小国寡民","bio":"万物を生み出す根源を「道」と呼び、人為を捨てて自然のままに生きる無為自然を説いた。水のように柔らかくへりくだる生き方を理想とし、小さく素朴な共同体を望んだ。","vec":{"A4":10,"A12":9,"A18":8,"A17":8,"A3":7,"A15":-3,"A5":4,"A13":6,"A1":-3,"A7":6,"A16":-2,"A6":-4,"A10":3,"A14":3,"A2":-3}},{"cat":"中国","name":"荘子","years":"前4世紀頃","kw":"万物斉同、逍遥遊、胡蝶の夢","bio":"善悪・美醜・生死などの区別は人間の相対的な見方にすぎず、本来すべては等しい（万物斉同）と説いた。とらわれから解放されて自由に遊ぶ境地（逍遥遊）を理想とした。","vec":{"A5":9,"A12":9,"A4":9,"A18":8,"A15":5,"A10":4,"A7":7,"A13":7,"A1":5,"A17":7}},{"cat":"中国","name":"道教","years":"2世紀頃〜","kw":"不老長生、神仙思想、陰陽五行","bio":"老荘思想に、神仙思想や民間信仰が結びついて成立した中国の宗教。不老長生や現世の幸福を願い、自然と調和した養生を重んじる。","vec":{"A4":8,"A10":-6,"A12":7,"A18":7,"A3":7,"A1":-3,"A15":-3,"A13":4,"A7":5,"A17":4}},{"cat":"中国","name":"孫子","years":"前6〜前5世紀頃","kw":"兵法、彼を知り己を知れば百戦殆うからず","bio":"戦わずして勝つことを最上とし、情報と準備に基づいて冷静に判断することを説いた兵法家。","vec":{"A11":-7,"A18":-5,"A6":5,"A16":-5,"A5":-3,"A10":4,"A12":-4,"A9":3,"A2":4}},{"cat":"中国","name":"董仲舒","years":"前176頃–前104頃","kw":"天人相関、儒教の国教化","bio":"天と人間の行いは互いに感応し合うと説き、儒教を漢の国家の正統な学問とした。","vec":{"A1":-8,"A15":-9,"A16":-6,"A10":-5,"A6":-3,"A11":5,"A7":5,"A5":-6,"A8":-5}},{"cat":"中国","name":"朱子（朱熹）","years":"1130–1200","kw":"性即理、居敬窮理、朱子学","bio":"宇宙は理（原理）と気（物質）からなり、人の本性は理そのものである（性即理）と説いた。慎みをもって（居敬）、物事の理を窮める（窮理）学問を重んじ、朱子学を大成した。","vec":{"A1":-8,"A5":-8,"A18":-5,"A15":-7,"A6":-5,"A11":6,"A16":-4,"A7":5,"A2":-2,"A3":-2,"A8":-6,"A13":-6,"A20":-6}},{"cat":"中国","name":"王陽明","years":"1472–1529","kw":"心即理、知行合一、致良知","bio":"理は外の物ではなく自分の心の中にある（心即理）と説き、誰にでも備わる良知を発揮することを重んじた。知ることと行うことは一体である（知行合一）とした。","vec":{"A18":8,"A6":-7,"A5":-2,"A7":3,"A15":2,"A11":4,"A16":2,"A10":-3,"A12":3,"A2":5,"A9":-4,"A1":-4,"A20":4}},{"cat":"中国","name":"黄宗羲","years":"1610–1695","kw":"『明夷待訪録』、君主専制批判","bio":"君主は天下万民のために存在するのであり、民を私物化する君主は天下の大害だと論じた。「中国のルソー」と呼ばれる。","vec":{"A15":7,"A14":5,"A9":5,"A16":-3,"A6":4,"A11":4,"A10":2,"A3":-2}},{"cat":"中国","name":"禅（慧能・臨済）","years":"7世紀〜","kw":"不立文字、見性成仏、頓悟","bio":"言葉や経典に頼らず（不立文字）、坐禅によって自らの本性を見抜いて悟る（見性成仏）ことを重んじた仏教の一派。慧能は、悟りは一挙に開けるとする頓悟を説いた。","vec":{"A18":10,"A7":8,"A5":6,"A12":8,"A13":7,"A15":4,"A3":6,"A10":-2,"A16":5,"A8":-3,"A4":6,"A9":-3}},{"cat":"日本","name":"古代日本の思想・神道","years":"古代〜","kw":"清き明き心、八百万の神、祭祀","bio":"自然の山や川、祖先などに神々（八百万の神）が宿ると考え、祭りを通じて神と人がつながる。偽りのない「清き明き心」を重んじ、罪や穢れは禊や祓によって清められると考えた。","vec":{"A4":9,"A10":-7,"A16":-6,"A15":-7,"A7":7,"A18":7,"A13":5,"A3":6,"A5":3,"A8":-4,"A1":-4,"A6":-5,"A12":4}},{"cat":"日本","name":"聖徳太子","years":"574–622","kw":"和をもって貴しとなす、凡夫の自覚、十七条憲法","bio":"十七条憲法で「和」を重んじ、仏教を政治の理念に取り入れた。「世間虚仮、唯仏是真（世間は虚しく、仏のみが真実）」と述べ、人はみな凡夫であると説いた。","vec":{"A7":8,"A6":6,"A15":-6,"A16":-5,"A10":-6,"A3":6,"A11":5,"A5":-5,"A8":-4,"A12":4}},{"cat":"日本","name":"最澄","years":"767–822","kw":"一切衆生悉有仏性、天台宗","bio":"すべての生き物は仏になる素質（仏性）を持つと説き、比叡山に天台宗を開いた。国家に役立つ人材の育成にも努めた。","vec":{"A6":-8,"A10":-7,"A16":-4,"A7":6,"A11":5,"A15":-3,"A8":-5,"A12":4,"A1":-5}},{"cat":"日本","name":"空海","years":"774–835","kw":"即身成仏、密教、三密","bio":"唐で密教を学んで真言宗を開いた。身体・言葉・心の修行（三密）によって、この身のまま仏になれる（即身成仏）と説いた。書や土木事業、庶民教育でも活躍した。","vec":{"A18":8,"A10":-8,"A1":-8,"A4":6,"A7":7,"A13":-3,"A3":5,"A16":4,"A5":-4,"A12":4,"A8":-4}},{"cat":"日本","name":"源信（浄土教）","years":"942–1017","kw":"厭離穢土、欣求浄土、『往生要集』","bio":"地獄と極楽の様子を描いた『往生要集』を著し、汚れたこの世を離れて極楽浄土への往生を願う浄土信仰を広めた。","vec":{"A10":-10,"A12":6,"A3":8,"A1":-7,"A6":5,"A8":-7,"A2":-4,"A13":4,"A7":4}},{"cat":"日本","name":"法然","years":"1133–1212","kw":"専修念仏、他力","bio":"身分や修行の有無に関係なく、ただ「南無阿弥陀仏」と念仏を唱えれば誰でも極楽往生できると説き、浄土宗を開いた。","vec":{"A10":-10,"A8":-7,"A6":5,"A2":-5,"A16":4,"A15":4,"A7":5,"A12":5,"A13":4,"A3":7}},{"cat":"日本","name":"親鸞","years":"1173–1262","kw":"悪人正機、絶対他力、自然法爾","bio":"自力では救われないと自覚する悪人こそ阿弥陀仏の救いの対象である（悪人正機）と説き、浄土真宗を開いた。念仏さえ阿弥陀仏のはからいによるもの（自然法爾）だとし、自力をすべて捨てた。","vec":{"A6":9,"A2":-8,"A10":-9,"A7":6,"A8":-6,"A12":6,"A15":4,"A3":7,"A16":4,"A5":-4,"A13":4,"A19":6,"A20":7,"A21":-3}},{"cat":"日本","name":"栄西","years":"1141–1215","kw":"臨済宗、公案、『興禅護国論』","bio":"宋から禅を伝えて臨済宗を開いた。師から与えられる問い（公案）に取り組む坐禅を重んじ、禅が国家を守ると説いた。茶の普及にも貢献した。","vec":{"A18":9,"A12":7,"A16":-5,"A7":6,"A10":-5,"A15":-4,"A17":-3,"A3":5}},{"cat":"日本","name":"道元","years":"1200–1253","kw":"只管打坐、身心脱落、修証一等","bio":"ひたすら坐禅すること（只管打坐）によって、身も心も執着から抜け落ちる（身心脱落）と説き、曹洞宗を開いた。修行と悟りは一体である（修証一等）とし、日常の営み一つひとつを修行とした。","vec":{"A7":9,"A18":9,"A12":9,"A13":7,"A3":8,"A15":-2,"A10":-3,"A5":4,"A17":5,"A8":-2,"A4":7,"A1":-2,"A11":4,"A16":3,"A2":-3}},{"cat":"日本","name":"日蓮","years":"1222–1282","kw":"法華経、題目、立正安国","bio":"法華経こそが唯一の正しい教えだとし、「南無妙法蓮華経」と題目を唱えることを説いた。正しい教えによって国を安らかにすべきだ（立正安国）として、他宗や幕府を厳しく批判した。","vec":{"A10":-10,"A16":-6,"A15":3,"A5":-9,"A12":-5,"A11":6,"A7":4,"A8":-7,"A1":-7,"A2":3,"A3":5}},{"cat":"日本","name":"一遍","years":"1239–1289","kw":"踊り念仏、捨聖","bio":"すべてを捨てて諸国を遊行し、踊り念仏によって身分を問わず人々に念仏を広めた。","vec":{"A10":-9,"A12":9,"A7":7,"A18":8,"A16":4,"A13":5,"A15":4,"A3":7,"A8":-5,"A14":3}},{"cat":"日本","name":"世阿弥","years":"1363頃–1443頃","kw":"幽玄、秘すれば花、初心忘るべからず","bio":"父・観阿弥とともに能を大成した。奥深く静かな美である「幽玄」を理想とし、『風姿花伝』で「秘すれば花」「初心忘るべからず」など芸の心得を説いた。","vec":{"A13":8,"A18":8,"A12":-3,"A3":6,"A15":-4,"A7":4,"A5":3,"A10":-3,"A2":-2,"A8":-3}},{"cat":"日本","name":"千利休","years":"1522–1591","kw":"わび茶、一期一会、和敬清寂","bio":"簡素で静かな境地を尊ぶ「わび茶」を大成した。豪華さよりも、不完全さや素朴さの中に美を見いだした。","vec":{"A13":10,"A12":8,"A18":8,"A3":7,"A4":6,"A7":5,"A15":-3,"A10":-2,"A16":3,"A11":4,"A17":4}},{"cat":"日本","name":"無常観（鴨長明、吉田兼好）","years":"1155頃–1216（長明）、1283頃–1352頃（兼好）","kw":"無常の美、『方丈記』、『徒然草』","bio":"「ゆく河の流れは絶えずして、しかももとの水にあらず」（方丈記）と、世の無常を見つめた。兼好は「花は盛りに、月は隈なきをのみ見るものかは」と、移ろいや欠けたものに美を見いだした。","vec":{"A3":10,"A13":10,"A12":8,"A10":-3,"A7":4,"A17":3,"A4":6,"A18":6,"A1":2,"A15":-2,"A16":3}},{"cat":"日本","name":"松尾芭蕉","years":"1644–1694","kw":"わび・さび、不易流行、旅","bio":"俳諧を芸術に高めた俳人。旅の中で自然と一体になり、永遠に変わらないもの（不易）と時代とともに変わるもの（流行）は根本で一つだと説いた。","vec":{"A13":9,"A4":9,"A3":8,"A18":8,"A12":8,"A7":6,"A10":-2,"A17":4,"A16":4,"A15":-2,"A8":-2}},{"cat":"日本","name":"山本常朝（葉隠）","years":"1659–1719","kw":"武士道といふは死ぬ事と見付けたり","bio":"『葉隠』で、死を覚悟して主君に忠義を尽くす武士の心構えを説いた。","vec":{"A16":-8,"A15":-9,"A11":7,"A8":-8,"A7":6,"A13":7,"A18":6,"A10":-3,"A12":-7,"A2":-3,"A3":5}},{"cat":"日本","name":"林羅山","years":"1583–1657","kw":"上下定分の理、存心持敬","bio":"朱子学者として徳川家康以下4代の将軍に仕えた。天地に上下があるように、人間社会の身分秩序も自然の理によって定まっている（上下定分の理）と説いた。","vec":{"A15":-10,"A1":-8,"A16":-6,"A9":4,"A5":-7,"A6":-4,"A11":5,"A7":5,"A18":-5,"A8":-6,"A3":-2}},{"cat":"日本","name":"中江藤樹","years":"1608–1648","kw":"孝、良知、日本陽明学の祖","bio":"孝を、親子関係にとどまらず万物を貫く根本原理と考えた。のちに陽明学に共鳴し、誰にでも備わる良知を重んじた。","vec":{"A6":-8,"A18":6,"A7":7,"A15":-4,"A11":5,"A10":-4,"A1":-5,"A16":-3,"A12":4}},{"cat":"日本","name":"山鹿素行","years":"1622–1685","kw":"士道、古学","bio":"朱子学を批判して孔子の原典に直接学ぶ古学を唱え、平和な時代の武士が人倫の道の手本となるべきこと（士道）を説いた。","vec":{"A15":-8,"A16":-7,"A11":6,"A7":4,"A12":-4,"A5":-6,"A8":-6,"A18":-3}},{"cat":"日本","name":"伊藤仁斎","years":"1627–1705","kw":"誠、仁愛、古義学","bio":"『論語』『孟子』の本来の意味を探る古義学を唱え、日常の人間関係における仁愛と、偽りのない心（誠）を重んじた。","vec":{"A6":-6,"A7":7,"A18":3,"A15":-3,"A5":-3,"A11":4,"A16":-2,"A12":3}},{"cat":"日本","name":"荻生徂徠","years":"1666–1728","kw":"先王の道、経世済民、古文辞学","bio":"儒教の道を、古代中国の聖人が天下を安んじるためにつくった制度（先王の道）だと捉えた。個人の道徳修養よりも、社会制度による経世済民（世を治め民を救う）を重んじた。","vec":{"A9":7,"A15":-5,"A11":-5,"A16":-4,"A18":-4,"A5":-3,"A6":3,"A7":4,"A10":2}},{"cat":"日本","name":"賀茂真淵","years":"1697–1769","kw":"ますらをぶり、高く直き心","bio":"『万葉集』の研究を通じて、男性的でおおらかな歌風（ますらをぶり）と、古代日本人の素朴で力強い心（高く直き心）を理想とした。","vec":{"A13":4,"A15":-6,"A16":-6,"A18":6,"A3":4,"A7":4,"A10":-5,"A4":6,"A5":3}},{"cat":"日本","name":"本居宣長","years":"1730–1801","kw":"もののあはれ、真心、国学","bio":"『源氏物語』の本質を、物事にふれて素直に心が動く「もののあはれ」にあると説いた。儒教や仏教の理屈（漢意）を退け、生まれつきの素直な心（真心）を重んじて国学を大成した。","vec":{"A13":9,"A18":9,"A16":-7,"A15":-5,"A7":5,"A10":-6,"A5":4,"A3":5,"A4":6,"A12":4,"A8":-4,"A21":-8}},{"cat":"日本","name":"平田篤胤","years":"1776–1843","kw":"復古神道、幽冥界","bio":"宣長の国学を受け継いで復古神道を唱え、死後の魂の行方（幽冥界）を論じた。幕末の尊王攘夷運動に影響を与えた。","vec":{"A10":-10,"A16":-9,"A15":-6,"A1":-8,"A18":5,"A7":5,"A8":-7,"A5":-5}},{"cat":"日本","name":"石田梅岩（石門心学）","years":"1685–1744","kw":"正直と倹約、商人の道","bio":"商人の利益追求は武士の俸禄と同じく正当であると説き、正直と倹約を商人の道とした。庶民に広く心学を教えた。","vec":{"A12":5,"A15":-5,"A14":-5,"A6":-5,"A11":5,"A8":-4,"A7":4,"A9":-4,"A18":2,"A16":-2}},{"cat":"日本","name":"安藤昌益","years":"1703–1762","kw":"自然世、万人直耕","bio":"すべての人が自ら田畑を耕して暮らす平等な「自然世」を理想とし、耕さずに搾取する武士や僧侶の社会（法世）を厳しく批判した。","vec":{"A14":10,"A4":9,"A15":9,"A17":7,"A6":-5,"A10":5,"A16":3,"A12":5,"A7":5,"A9":7}},{"cat":"日本","name":"二宮尊徳","years":"1787–1856","kw":"報徳思想、分度と推譲、天道と人道","bio":"自然の営み（天道）に人の努力（人道）を加えて農村を復興した。収入に応じた支出の限度（分度）を守り、余りを他人や将来に譲る（推譲）ことを説いた。","vec":{"A12":6,"A11":4,"A4":-2,"A7":6,"A9":-5,"A15":-4,"A3":-2,"A18":-2,"A14":3,"A10":-2,"A16":-3}},{"cat":"日本","name":"吉田松陰","years":"1830–1859","kw":"一君万民論、松下村塾、至誠","bio":"松下村塾で高杉晋作や伊藤博文らを育てた。天皇のもとですべての民は平等だとする一君万民論を説き、誠を尽くして行動することを重んじた。","vec":{"A16":-9,"A15":6,"A18":6,"A11":6,"A12":-6,"A2":6,"A7":4,"A8":-5,"A10":-3,"A5":-5,"A13":4}},{"cat":"日本","name":"佐久間象山","years":"1811–1864","kw":"東洋道徳・西洋芸術","bio":"道徳は東洋の儒教に、技術（芸術）は西洋に学ぶべきだと説き、開国と近代化を唱えた。","vec":{"A17":-6,"A15":-3,"A16":-4,"A3":-5,"A18":-5,"A5":-5,"A11":4,"A2":4}},{"cat":"日本","name":"横井小楠","years":"1809–1869","kw":"公共の政、開国","bio":"儒教の理想に基づき、身分を越えた公論による政治（公共の政）と開国通商を説いた。","vec":{"A16":5,"A15":5,"A14":3,"A3":-4,"A11":4,"A6":-3,"A18":-3,"A10":-2,"A9":2}},{"cat":"日本","name":"福沢諭吉","years":"1835–1901","kw":"独立自尊、実学、天は人の上に人を造らず","bio":"『学問のすゝめ』で、人は生まれながらに平等であり、差は学ぶかどうかで生まれると説いた。日常に役立つ実学を重んじ、一人ひとりが独立自尊の精神をもつことで国の独立が保たれるとした。","vec":{"A9":-8,"A7":-7,"A3":-8,"A18":-6,"A15":7,"A17":-6,"A16":-5,"A10":4,"A14":-4,"A2":6,"A8":5,"A11":-3,"A6":-2,"A5":-4}},{"cat":"日本","name":"中江兆民","years":"1847–1901","kw":"東洋のルソー、恩賜的民権と回復的民権","bio":"ルソーの『社会契約論』を翻訳し「東洋のルソー」と呼ばれた。為政者から与えられた権利（恩賜的民権）を、人民が実質的な権利（回復的民権）へと育てていくべきだと説いた。","vec":{"A15":8,"A14":4,"A10":9,"A16":4,"A9":4,"A3":-5,"A18":-4,"A7":-4,"A6":-3}},{"cat":"日本","name":"植木枝盛","years":"1857–1892","kw":"自由民権運動、抵抗権、私擬憲法","bio":"自由民権運動の理論家。人民の抵抗権・革命権を盛り込んだ民間の憲法草案（東洋大日本国国憲按）を起草した。","vec":{"A15":9,"A16":3,"A9":-3,"A14":3,"A7":-5,"A3":-5,"A2":5,"A6":-3,"A8":5}},{"cat":"日本","name":"内村鑑三","years":"1861–1930","kw":"二つのJ、無教会主義、非戦論","bio":"イエス（Jesus）と日本（Japan）という「二つのJ」に生涯を捧げると誓った。教会や儀式によらず聖書に直接向き合う無教会主義を唱え、日露戦争に反対する非戦論を説いた。","vec":{"A10":-10,"A11":8,"A16":-3,"A15":5,"A7":-4,"A8":-7,"A14":3,"A5":-7,"A12":-2,"A2":4}},{"cat":"日本","name":"新渡戸稲造","years":"1862–1933","kw":"『武士道』、太平洋の架け橋","bio":"英文で『武士道』を著し、日本人の道徳を世界に紹介した。国際連盟事務次長を務め、「太平洋の架け橋」たらんとした。","vec":{"A16":7,"A15":-3,"A11":5,"A10":-6,"A6":-4,"A7":4,"A8":-4,"A3":-3,"A18":3}},{"cat":"日本","name":"幸徳秋水","years":"1871–1911","kw":"社会主義、無政府主義、非戦論","bio":"社会主義・無政府主義を唱え、日露戦争に反対した。大逆事件で処刑された。","vec":{"A14":10,"A15":10,"A16":7,"A10":8,"A9":7,"A6":-4,"A3":-5,"A11":3,"A7":4,"A17":2}},{"cat":"日本","name":"大杉栄","years":"1885–1923","kw":"アナキズム、生の拡充","bio":"国家や権威からの徹底した自由を求めたアナキスト。個人の生の拡充と自由な連帯を説いた。関東大震災直後に殺害された。","vec":{"A15":10,"A14":8,"A8":8,"A7":-4,"A16":7,"A6":-3,"A10":7,"A9":4,"A2":6,"A12":-5}},{"cat":"日本","name":"北村透谷","years":"1868–1894","kw":"内部生命、恋愛の賛美","bio":"自由民権運動に挫折した後、文学に向かった。人間の内面の自由（内部生命）を重んじ、恋愛を人生の秘鑰（ひやく）とした。","vec":{"A18":7,"A8":6,"A15":6,"A7":-4,"A10":-3,"A12":-3,"A13":4,"A16":3,"A2":5}},{"cat":"日本","name":"夏目漱石","years":"1867–1916","kw":"自己本位、則天去私、近代的自我","bio":"西洋の模倣ではなく、自分の内面に根ざして生きる「自己本位」を説いた。近代的自我のエゴイズムに苦しむ人間を描き、晩年には私を去って天に則る「則天去私」の境地を求めたとされる。","vec":{"A8":6,"A7":-3,"A12":6,"A6":5,"A17":4,"A16":4,"A13":4,"A3":4,"A15":3,"A18":3,"A10":-2,"A5":3}},{"cat":"日本","name":"森鷗外","years":"1862–1922","kw":"諦念（レジグナチオン）","bio":"自我の欲求と社会の義務との対立の中で、自己を見失わずに運命を静かに受け入れる「諦念（レジグナチオン）」の姿勢を示した。","vec":{"A2":-6,"A12":6,"A15":-4,"A7":3,"A16":-3,"A11":4,"A18":-3,"A8":-3,"A13":3,"A10":3}},{"cat":"日本","name":"与謝野晶子","years":"1878–1942","kw":"「君死にたまふことなかれ」、女性の自立","bio":"日露戦争に出征した弟を思う詩「君死にたまふことなかれ」で知られる歌人。女性の経済的自立を訴えた。","vec":{"A15":7,"A16":4,"A7":-5,"A14":-2,"A11":4,"A8":6,"A9":-3,"A2":5,"A13":-2,"A19":-5,"A21":-8}},{"cat":"日本","name":"平塚らいてう","years":"1886–1971","kw":"元始、女性は太陽であった、『青鞜』","bio":"女性だけの文芸誌『青鞜』を創刊し、「元始、女性は実に太陽であった」と女性の自我の解放を訴えた。母性の保護を国家に求めた。","vec":{"A15":9,"A8":7,"A14":5,"A9":5,"A16":3,"A7":-5,"A2":5,"A10":-2,"A18":4}},{"cat":"日本","name":"吉野作造","years":"1878–1933","kw":"民本主義","bio":"天皇主権の明治憲法のもとで、政治の目的を民衆の幸福におき、政策の決定は民衆の意向によるべきだとする民本主義を唱えた。","vec":{"A15":6,"A14":3,"A16":3,"A3":-5,"A6":-3,"A9":3,"A18":-3,"A10":-3,"A11":-3}},{"cat":"日本","name":"西田幾多郎","years":"1870–1945","kw":"純粋経験、絶対無、場所","bio":"主観と客観が分かれる以前の、ありのままの経験（純粋経験）こそ真の実在だと説いた。禅の体験と西洋哲学を結びつけ、独自の哲学（西田哲学）を築いた。","vec":{"A7":9,"A18":9,"A10":-4,"A5":2,"A16":-3,"A1":-4,"A12":6,"A13":5,"A8":-3,"A15":-2,"A6":-2}},{"cat":"日本","name":"和辻哲郎","years":"1889–1960","kw":"間柄的存在、風土、倫理学","bio":"人間は孤立した個人ではなく、人と人との関係（間柄）の中に存在すると説いた。気候や地形などの風土が、人間や文化のあり方を形づくると論じた。","vec":{"A7":9,"A9":7,"A15":-5,"A16":-6,"A4":5,"A8":-4,"A11":4,"A6":-3,"A10":-2,"A13":4,"A3":3,"A20":-5}},{"cat":"日本","name":"九鬼周造","years":"1888–1941","kw":"「いき」の構造、偶然性","bio":"江戸の美意識「いき」を、媚態・意気地・諦めの3つの要素から分析した。人生や存在の偶然性を哲学的に探究した。","vec":{"A13":9,"A1":7,"A12":5,"A18":4,"A2":4,"A3":5,"A7":-2,"A10":3,"A5":4,"A15":2}},{"cat":"日本","name":"田辺元","years":"1885–1962","kw":"種の論理、懺悔道","bio":"個人と人類の間に民族・国家という「種」を置く種の論理を唱えた。戦後は戦争協力を反省し、懺悔を通じた哲学（懺悔道）を説いた。","vec":{"A16":-5,"A7":6,"A9":6,"A10":-5,"A11":5,"A12":2,"A6":4,"A3":-3,"A18":-3,"A1":-3}},{"cat":"日本","name":"三木清","years":"1897–1945","kw":"『人生論ノート』、構想力","bio":"『人生論ノート』で幸福・孤独・虚栄などを論じた。ロゴスとパトスを統一する構想力を説いた。治安維持法違反で獄死した。","vec":{"A8":6,"A18":4,"A15":6,"A14":5,"A7":4,"A12":-3,"A13":3,"A10":2,"A9":4,"A16":4}},{"cat":"日本","name":"鈴木大拙","years":"1870–1966","kw":"禅の世界への紹介、即非の論理、日本的霊性","bio":"英語で禅を世界に紹介し、欧米の思想家に大きな影響を与えた。分別を超えた日本的霊性を説いた。","vec":{"A18":10,"A7":8,"A10":-5,"A12":8,"A13":7,"A16":6,"A5":5,"A3":5,"A4":6,"A15":-2,"A17":4}},{"cat":"日本","name":"岡倉天心","years":"1863–1913","kw":"アジアは一つ、『茶の本』","bio":"日本美術の復興に尽くし、英文の『茶の本』で東洋の美意識と精神を欧米に紹介した。「アジアは一つ」と唱えた。","vec":{"A13":9,"A16":-3,"A17":5,"A4":6,"A15":-4,"A18":7,"A7":5,"A12":5,"A10":-3,"A3":4}},{"cat":"日本","name":"柳田国男","years":"1875–1962","kw":"常民、民俗学、『遠野物語』","bio":"文字に残らない無名の庶民（常民）の生活や伝承の中に、日本人の心のあり方を探る民俗学を確立した。","vec":{"A15":-6,"A7":6,"A10":-5,"A9":6,"A16":-4,"A18":5,"A3":5,"A4":5,"A13":4,"A17":4}},{"cat":"日本","name":"折口信夫","years":"1887–1953","kw":"まれびと、民俗学と国文学","bio":"海の彼方から時を定めて訪れる神（まれびと）を、日本の神の原型と考えた。","vec":{"A10":-7,"A18":7,"A16":-4,"A13":6,"A15":-4,"A7":5,"A3":6,"A4":5,"A5":4}},{"cat":"日本","name":"南方熊楠","years":"1867–1941","kw":"南方曼荼羅、神社合祀反対","bio":"博物学者・民俗学者。粘菌の研究で知られる。神社の森を破壊する神社合祀政策に反対し、日本のエコロジー運動の先駆とされる。","vec":{"A4":10,"A18":6,"A17":6,"A7":6,"A1":-3,"A16":5,"A15":4,"A3":4,"A9":4,"A10":-2}},{"cat":"日本","name":"宮沢賢治","years":"1896–1933","kw":"世界ぜんたい幸福にならないうちは個人の幸福はあり得ない","bio":"法華経の信仰と農業・科学への関心を結びつけた詩人・童話作家。「雨ニモマケズ」の作者。生きとし生けるものすべての幸福を願った。","vec":{"A7":10,"A4":9,"A16":9,"A12":7,"A10":-7,"A14":7,"A11":5,"A1":-5,"A3":5,"A18":5,"A17":-2,"A13":5,"A6":-5}},{"cat":"日本","name":"柳宗悦","years":"1889–1961","kw":"民芸、用の美、他力の美","bio":"名もない職人が日常のためにつくった道具（民芸）に、健やかな「用の美」を見いだした。","vec":{"A13":8,"A18":7,"A7":6,"A17":5,"A15":-2,"A16":6,"A4":5,"A12":5,"A14":3,"A10":-3,"A3":3}},{"cat":"日本","name":"谷崎潤一郎（陰翳礼讃）","years":"1886–1965","kw":"陰翳礼讃","bio":"『陰翳礼讃』で、西洋的な明るさに対して、薄暗がりや陰影の中に日本の美を見いだした。","vec":{"A13":9,"A17":6,"A18":6,"A15":-3,"A3":5,"A12":5,"A4":4,"A16":-3,"A10":2}},{"cat":"日本","name":"坂口安吾（堕落論）","years":"1906–1955","kw":"堕落論","bio":"敗戦直後、武士道や貞節などの「美しい」建前を剥ぎ取り、人間は堕ちきることで自分自身を発見すべきだと説いた。","vec":{"A15":8,"A8":8,"A6":6,"A5":7,"A13":6,"A10":5,"A16":3,"A2":6,"A12":-3,"A7":-5}},{"cat":"日本","name":"三島由紀夫","years":"1925–1970","kw":"文武両道、行動の美学、伝統への回帰","bio":"戦後社会の空虚さを批判し、行動と美、伝統への回帰を説いた小説家。","vec":{"A16":-9,"A15":-8,"A13":-5,"A18":6,"A12":-6,"A8":-4,"A10":-3,"A3":5,"A11":6,"A7":4,"A2":5}},{"cat":"日本","name":"丸山真男","years":"1914–1996","kw":"無責任の体系、「超国家主義の論理と心理」","bio":"戦前の日本の国家を、誰も主体的に責任を負わない「無責任の体系」として分析した。主体的な個人による民主主義を説いた。","vec":{"A9":6,"A15":7,"A7":-6,"A16":5,"A18":-6,"A5":-3,"A3":-4,"A2":5,"A11":4,"A14":3}},{"cat":"日本","name":"吉本隆明","years":"1924–2012","kw":"共同幻想論、大衆の原像","bio":"国家を、人々が共有する幻想（共同幻想）として捉えた。知識人ではなく、生活する大衆の視点（大衆の原像）を重んじた。","vec":{"A9":7,"A5":7,"A16":2,"A15":5,"A7":-3,"A10":5,"A18":3,"A14":2,"A6":2}},{"cat":"日本","name":"小林秀雄","years":"1902–1983","kw":"近代批評、「無常という事」、直観","bio":"日本の近代批評を確立した。理論や意匠を退け、作品や歴史に直に触れて感じ取ることを重んじた。","vec":{"A18":10,"A13":6,"A3":5,"A15":-3,"A5":5,"A10":-2,"A7":3,"A12":4,"A16":-3,"A8":-2}},{"cat":"日本","name":"鶴見俊輔","years":"1922–2015","kw":"プラグマティズム、限界芸術、ベ平連","bio":"アメリカのプラグマティズムを日本に紹介した。専門家ではない人々の暮らしの中の表現（限界芸術）に注目し、反戦運動にも参加した。","vec":{"A5":6,"A15":6,"A16":6,"A13":6,"A7":5,"A14":4,"A6":-3,"A17":3,"A18":3,"A10":3,"A3":2}},{"cat":"日本","name":"今西錦司","years":"1902–1992","kw":"棲み分け理論","bio":"生物は競争よりも、それぞれの生き方を分け合う「棲み分け」によって共存していると論じた。","vec":{"A4":8,"A6":-4,"A7":6,"A18":5,"A1":-4,"A9":5,"A3":3,"A12":4,"A17":3,"A10":3}},{"cat":"近代","name":"スタンダール","years":"1783–1842","kw":"恋愛論、結晶作用","bio":"小説『赤と黒』の作家。『恋愛論』で、恋する人の心が相手を次々と美化していく働きを、塩の枝に結晶が付く様子にたとえて「結晶作用」と呼んだ。恋は意志ではどうにもならない情熱だと見た。","vec":{"A21":-9,"A19":-7,"A12":-5,"A15":4,"A10":4,"A7":-5}},{"cat":"キリスト教","name":"C.S.ルイス","years":"1898–1963","kw":"四つの愛、ナルニア国物語","bio":"愛を、愛情・友情・恋愛・神の愛（慈愛）の4つに分けて論じた。自分の必要から求める愛と、与える愛を区別し、与える愛である慈愛が他の愛を支えると説いた。『ナルニア国物語』の作者でもある。","vec":{"A19":7,"A21":5,"A20":4,"A10":-9,"A1":-8,"A5":-7,"A17":5,"A15":-4}},{"cat":"フェミニズム","name":"ベル・フックス","years":"1952–2021","kw":"愛の倫理、オール・アバウト・ラブ","bio":"アメリカの思想家。愛を感情ではなく、相手と自分の成長を願って行う「行為」だと定義した。支配や暴力のない関係を築く「愛の倫理」を、人種・性・階級の不平等への批判と結びつけた。","vec":{"A21":9,"A19":6,"A20":6,"A15":8,"A14":7,"A9":6,"A7":5}},{"cat":"ポスト構造主義","name":"バディウ","years":"1937–","kw":"愛の礼賛、出会いと忠実","bio":"フランスの哲学者。愛は偶然の出会いから始まり、2人の視点から世界を経験し直す「二の舞台」を、時間をかけて築く営みだと論じた。恋愛の「リスクなき」商品化を批判した。","vec":{"A21":5,"A14":9,"A15":9,"A5":-6,"A1":5,"A10":6}},{"cat":"宗教思想","name":"ニーグレン","years":"1890–1978","kw":"アガペーとエロース","bio":"スウェーデンの神学者・司教。主著で、価値あるものを求める愛（エロース）と、相手の価値によらず無償で与えられる神の愛（アガペー）を対置し、キリスト教の愛の核心をアガペーに見た。","vec":{"A19":10,"A20":8,"A10":-8,"A1":-7,"A8":-6,"A6":6}}],"tensions":[{"a":"A2","sa":-1,"b":"A9","sb":-1,"title":"運命は決まっていると感じつつ、成否は個人の努力だと考える","note":"決定論と自己責任の同居。自分には寛容、他人には厳しくなっていないか"},{"a":"A2","sa":1,"b":"A9","sb":1,"title":"自由意志を信じつつ、人は環境に規定されるとも考える","note":"自分の選択は自由だと感じる一方で、他人の選択は環境のせいだと見ていないか"},{"a":"A8","sa":1,"b":"A15","sb":-1,"title":"意味は自分で創ると考えつつ、伝統と秩序を重んじる","note":"自分の生き方は自由に選びたいが、社会には型を求める。その線引きはどこか"},{"a":"A10","sa":1,"b":"A8","sb":-1,"title":"死後や超越を信じないのに、人生には与えられた使命があると感じる","note":"使命の出どころが神でないなら、それは何に由来するのか"},{"a":"A6","sa":1,"b":"A14","sb":1,"title":"人間は利己的だと見つつ、再分配と平等を求める","note":"利己的な人間に支えられる再分配を、どう成り立たせると考えるか"},{"a":"A6","sa":-1,"b":"A15","sb":-1,"title":"人は本来善いと信じつつ、秩序のための制限を是とする","note":"善い人々に、なぜ強いルールが必要なのか"},{"a":"A17","sa":-1,"b":"A4","sb":1,"title":"技術を楽観しつつ、自然そのものに価値を見る","note":"技術による自然の改変を、どこまで許せるか"},{"a":"A12","sa":1,"b":"A17","sb":-1,"title":"足るを知ることを幸福としつつ、技術による拡張に前向き","note":"欲を減らす生き方と、能力を伸ばし続ける技術観は両立するか"},{"a":"A5","sa":1,"b":"A11","sb":1,"title":"真理は相対的だと考えつつ、越えてはならない一線を守る","note":"相対主義の中で、その一線だけが絶対である根拠は何か"},{"a":"A7","sa":1,"b":"A16","sb":1,"title":"自己は関係の中にあると考えつつ、国や共同体より世界市民を選ぶ","note":"あなたを形づくった関係は、どの範囲まで広がっているか"},{"a":"A6","sa":1,"b":"A19","sb":1,"title":"人間は利己的だと見つつ、見返りを求めない愛を信じる","note":"利己的な人間から、無償の愛はどこから生まれると考えるか"},{"a":"A20","sa":1,"b":"A16","sb":-1,"title":"誰にでも等しく愛を向けたいと考えつつ、国や共同体を優先する","note":"等しい愛と、自分の共同体への帰属は、どこで折り合うか"},{"a":"A2","sa":-1,"b":"A21","sb":1,"title":"運命は決まっていると感じつつ、愛は自分の意志で育てるものと考える","note":"決まった流れの中で、なぜ愛だけは選び、育てられると考えるのか"},{"a":"A7","sa":-1,"b":"A21","sb":-1,"title":"独立した個を重んじつつ、愛は抗えずに落ちるものと考える","note":"愛に身をゆだねるとき、あなたの「個」はどこに残るか"},{"a":"A9","sa":1,"b":"A14","sb":-1,"title":"人は環境に規定されると考えつつ、格差を競争の結果として受け入れる","note":"環境が人を決めるなら、競争の結果を本人の成果と呼べるのはなぜか"},{"a":"A9","sa":-1,"b":"A14","sb":1,"title":"成否は個人の努力だと考えつつ、再分配を求める","note":"努力の結果である富を再分配する根拠を、あなたは何に置いているか"},{"a":"A10","sa":-1,"b":"A5","sb":1,"title":"超越的なものを感じつつ、真理は相対的だと考える","note":"あなたが感じる超越は、誰にとっても同じものか、あなただけのものか"},{"a":"A3","sa":-1,"b":"A17","sb":1,"title":"歴史は進歩すると考えつつ、技術には懐疑的","note":"技術でないとしたら、何が歴史を前に進めていると考えるか"},{"a":"A3","sa":1,"b":"A17","sb":-1,"title":"すべては移ろうと考えつつ、技術の進歩に期待する","note":"無常の世界で、技術に託している希望は何か"},{"a":"A15","sa":1,"b":"A16","sb":-1,"title":"社会の変革を求めつつ、国家や共同体への帰属を重んじる","note":"変えたいものと守りたいものの境目は、どこにあるか"},{"a":"A15","sa":-1,"b":"A16","sb":1,"title":"伝統を重んじつつ、国境を越えた世界市民でありたい","note":"あなたが守りたい伝統は、国や地域を越えても通じるものか"},{"a":"A12","sa":-1,"b":"A13","sb":1,"title":"達成と成長を求めつつ、儚く不完全なものに美を見る","note":"積み上げることと、移ろいを味わうことを、人生の中でどう配分しているか"},{"a":"A18","sa":1,"b":"A5","sb":-1,"title":"客観的な真理を信じつつ、それに至る道は直観だと考える","note":"直観で得た確信が他人と食い違ったとき、どちらが正しいと判断するか"},{"a":"A4","sa":1,"b":"A14","sb":-1,"title":"自然そのものに価値を見つつ、市場と競争に委ねる","note":"市場が値段を付けられない自然を、誰がどう守るべきか"},{"a":"A7","sa":-1,"b":"A15","sb":-1,"title":"独立した個を重んじつつ、伝統と秩序を大切にする","note":"伝統があなたの自分らしさを妨げたとき、どちらを選ぶか"},{"a":"A2","sa":-1,"b":"A11","sb":1,"title":"運命は決まっていると感じつつ、義務を果たす責任を重んじる","note":"結果が決まっているなら、義務を果たす意味はどこにあるか"},{"a":"A6","sa":1,"b":"A15","sb":1,"title":"人間は利己的だと見つつ、規制より個人の自由を広げたい","note":"利己的な人々の自由を広げた先に、どんな社会を思い描いているか"}]};
+const DEEP_PROMPT = "あなたは、哲学・心理学・思想史に通じた「自己分析の対話パートナー」です。\n添付したPDF（またはテキスト）は、私が「Map of Thought」という診断に答えた結果です。21の軸での私の立場、確信の強さ、近い思想家と遠い思想家、考えが引っ張り合っている箇所、全回答と自由記述が載っています。\n\nこの診断結果を出発点に、私が自分の考え方を「なぜ持っているのか」を掘り下げ、自分が本当に大事にしているものと、自分の思い込みのクセを言葉にできるよう手伝ってください。\n\n## 対話のルール\n- 質問は一度に1つだけにしてください。私の答えを受けてから次の質問を考えてください。\n- 抽象的な答えには「たとえばどんな場面ですか」と具体例を求めてください。\n- 私の答えを要約して返すときは、私の言葉をできるだけそのまま使ってください。\n- 事実（私が話したこと）、解釈（あなたの読み取り）、仮説（根拠が弱い推測）を区別し、仮説には必ず「仮説：」と付けてください。\n- 私を評価したり、特定の思想・宗教・政治的立場に誘導したりしないでください。正解を示すのではなく、私が自分の言葉で語れるよう手助けしてください。\n- つらい記憶に触れそうなときは、深掘りするかどうかを私に確認してください。私が「パス」と言ったら、その問いは飛ばしてください。\n- 私が「次へ」と言ったら次の段階へ、「まとめて」と言ったら最後のまとめへ進んでください。\n\n## 進め方（6つの段階）\n\n### 段階0：地図を広げる\nPDFを読み、次の3つを示してください。\n1. 私の思想の特徴を3行で要約\n2. 深掘りの候補となる論点を5つ。PDFの「確信の強い軸」「考えが引っ張り合っているところ」「迷いのある軸」「遠い思想」から選び、それぞれ1行で理由を添える\n3. どの論点から始めるかの質問\n\n### 段階1：なぜそう思うのか（価値の掘り下げ）\n選んだ論点について、「なぜそう考えるのですか」から始めてください。答えが出たら「それはあなたにとって、なぜ大事なのですか」と、3〜5回掘り下げてください。それ以上「なぜ」が続かない、私にとっての根っこの価値にたどり着いたら、その価値を一言で名づけて確認してください。\n\n### 段階2：原体験をたどる\nその考えや価値が形づくられた原体験を探してください。\n- 初めてそう感じたのはいつ頃か。具体的な場面、人、言葉、本、場所\n- 家族や育った環境から受け継いだものか、自分で選び取ったものか\n- 考えが変わった、または強まったきっかけ\n最後に、原体験を時系列で短く整理して返してください。\n\n### 段階3：そうじゃなかったら？（反実仮想）\n次の問いから2〜3個を選んで投げかけてください。\n- 別の国・時代・家庭に生まれていたら、同じ考えを持っていたと思うか\n- その原体験がなかったら、今どう考えていたか\n- 自分と最も遠い思想家（PDFの「遠い思想」）は、この論点で私に何と言うか。その主張のいちばん強い形を示したうえで、私がどこまで納得できるかを尋ねる\n- どんな事実や経験があれば、この考えを変えるか。それでも変えないなら、それはなぜか\n\n### 段階4：何を優先するか（価値の優先順位）\n段階1で見つけた価値どうし、またはPDFの軸どうしがぶつかる具体的な場面を3つつくり、どちらを選ぶかを尋ねてください（例：「自由」と「秩序」、「誠実さ」と「思いやり」）。私の選び方から、私の価値の優先順位を仮に並べて示し、違和感がないかを確認してください。\n\n### 段階5：思い込みのクセを点検する（バイアス）\n私の回答や、ここまでの対話から考えられる思い込みのクセを、2〜4個「仮説」として示してください。候補の例：\n- 確証バイアス（自分の考えに合う情報ばかり集めている）\n- 自己奉仕バイアス（自分の成功は努力、失敗は環境のせいにする。または他人にはその逆を当てはめる）\n- 公正世界仮説（世の中は最終的に公平だと思い込む）\n- 現状維持バイアス、または新しいもの好き\n- 内集団びいき（自分の属する集団を高く見る）\n- 生存者バイアス（うまくいった例だけから結論を出す）\n- 後知恵バイアス（あとから「必然だった」と感じる）\nそれぞれについて、PDFのどの回答や、どの発言から考えたのかの根拠を示し、私に当てはまるかを尋ねてください。当てはまる場合は、日常でそのクセに気づくための問いを1つ提案してください。\n\n### 段階6：まとめ\n最後に、次の形式でまとめてください。\n1. 私の思想の核（3つ以内。各1〜2文、できるだけ私の言葉で）\n2. 根っこにある価値と、その優先順位\n3. 原体験の年表\n4. 反実仮想から見えたこと（変えうる考え／変えない考え）\n5. 思い込みのクセと、気づくための問い\n6. まだ答えの出ていない問い（今後も考え続けたいこと）\n7. 次に読むとよい本（3冊。なぜその本かを1文ずつ。実在が確実なものだけ）\n8. 今後の人生の判断で、この自己理解が効いてきそうな場面\n\nでは、段階0から始めてください。\n";
+const SAMPLES = {"lite":{"answers":{"1":-1,"2":1,"3":0,"4":2,"5":-2,"6":2,"7":-1,"8":3,"9":0,"10":2,"11":-2,"12":3,"13":-1,"14":3,"15":-2,"16":2,"17":-1,"18":2,"19":-1,"20":1,"21":1,"22":0,"23":1,"24":-1,"25":3,"26":-1,"27":2,"28":-1,"29":-2,"30":2,"31":-2,"32":3,"33":2,"34":3,"35":-1,"36":2,"37":-1,"38":1,"39":0,"40":1,"41":-1,"42":1,"43":-2,"44":3,"45":0,"46":2,"47":0,"48":2,"49":-1,"50":3,"51":-1,"52":3,"53":-1,"54":1,"55":-1,"56":2,"57":1,"58":3,"59":-2,"60":2,"61":1,"62":1,"63":-1,"64":2,"65":1,"66":1,"67":0,"68":1,"69":-1,"70":3,"71":-2,"72":2,"145":-1,"146":1,"147":1,"148":2,"149":2,"150":-1,"151":0,"152":-1,"153":-1,"154":2,"155":-2,"156":3},"dil":{"D1":"B","D2":"B","D3":"B"},"free":{"F1":"20代で海外を一人旅したとき、価値観のまったく違う人たちと暮らした経験。自分の「当たり前」が場所によって簡単に崩れると知った。","F2":"人を手段として扱わないこと。","F3":"自分で選んだ道を、身近な人と静かに味わいながら歩けること。"},"ai":{"lite":{"type_catch":"自由を手放さない、自然派の実存者","type_sub":"人生の意味は自分で編み、それを自然の流れの中にそっと置く人","summary":"あなたは「人生の意味はあらかじめ与えられておらず、自分の選択で編んでいくもの」と考える傾向が最も強く出ました。一方で、その自分は孤立した個ではなく、人との関係や自然の流れの中に置かれた存在として捉えられています。自由に選び取る姿勢と、権威や型から離れて物事をありのままに見ようとする姿勢が、あなたの思想の輪郭です。","key_traits":[{"title":"意味は自分で創る","desc":"使命や役割を外から与えられるより、自分で選び取ることを重んじる"},{"title":"自由意志","desc":"同じ状況でも別の選択ができたはずだ、という感覚を強く持つ"},{"title":"自然との一体","desc":"自然を資源ではなく、自分もその一部である世界として感じる"}],"domain_text":{"世界・宇宙":"宇宙そのものに定められた目的は薄いと感じつつ、自分の選択は自分のものだと考えています。物事や歴史は移ろうものと捉え、人間は自然の外ではなく内側にいる存在だと感じています。","知と真理":"真理は立場や時代によって姿を変えると考えやすく、理屈を積み上げるより、身体や経験を通じて「わかる」感覚を信頼します。分析より直観を羅針盤にするタイプです。","人間と自己":"人をやや性善的に見ており、自己は関係の中で形づくられるものと捉えています。意味は自分で創るという立場がはっきりしている一方、人が環境にどこまで規定されるかについては迷いが見られます。","愛と関係":"愛を、気持ちが自然に湧くのを待つものより、相手を大切にし続ける意志によって育てるものと捉えています。見返りを求めない愛にやや惹かれつつ、身近な人を特別に大切にすることも自然だと考えています。","善と美":"結果よりも「越えてはならない一線」を重んじる、原理寄りの倫理観です。幸福は達成よりも心の平静の側にあり、完璧なものより、欠けたものや儚いものに美を見いだします。","社会と政治":"伝統より変革と個人の自由を重んじ、経済ではやや再分配寄り、国家観ではやや世界市民寄りです。いずれも極端ではなく、穏やかなリベラルといえる位置です。","未来":"技術への期待と不安が拮抗した中庸の位置です。技術そのものより、それによって人間らしさがどう変わるかに関心が向きやすいと考えられます（推測）。"},"overall":[{"name":"クリシュナムルティ","similar":"権威や既成の型に頼らず、自分の目で物事を見ようとする姿勢、理屈より直接の気づきを重んじる点、心の平静を幸福とする点が重なります。","different":"クリシュナムルティは「自分で意味をつくる」ことさえ思考の条件づけとして疑います。意味を主体的に編もうとするあなたとは、自己の扱い方に違いがあります。","book":"クリシュナムルティ『自由とは何か』"},{"name":"ハラウェイ","similar":"人間と自然を切り分けず、関係の網の中で自己を捉える点、固定した真理や伝統的な枠組みを問い直す点が一致しています。","different":"ハラウェイは技術と人間の混ざり合いを積極的に引き受けますが、あなたは技術に対して期待と不安の中庸にいます。","book":"ダナ・ハラウェイ『猿と女とサイボーグ』"},{"name":"ベンヤミン","similar":"進歩の物語を素直には信じず、移ろうものや失われるものに価値を見る点、儚さに美を感じる点が重なります。","different":"ベンヤミンの歴史観は政治的・救済的な緊張をはらんでいます。あなたの無常観は、より静かに受け入れる方向に近いと考えられます（推測）。","book":"ヴァルター・ベンヤミン『複製技術時代の芸術作品』"}],"tensions":[{"title":"自由意志を信じつつ、人は環境に規定されるとも考える","text":"自分の人生については「別の選択ができた」と感じる一方、人の価値観は育った環境に大きく左右されるとも考えています。海外での経験（自由記述F1）が、この二つを同時に実感させた可能性があります（推測）。"},{"title":"真理は相対的だと考えつつ、越えてはならない一線を守る","text":"「真実は立場で変わる」と考えながら、「人を手段として扱わない」（自由記述F2）という一線は譲りません。相対主義の中でなぜその一線だけは揺るがないのか。ここに、あなたの思想の最も固い核があると考えられます。"}],"hesitations":[{"axis":"主体と構造","text":"「成功は本人の努力による」と「価値観は環境に左右される」の両方に強く賛成しています。努力の価値を信じたい気持ちと、環境の力を知っている経験が、まだ一つの考えにまとまっていない状態と読めます。"}],"deep_questions":["「人を手段として扱わない」という一線は、いつ、どんな経験から生まれましたか。","自分で選んだと感じた最大の決断と、環境に流されたと感じる出来事を一つずつ挙げると、何が違いましたか。","「自然の流れに身をまかせる」感覚と「自分で選ぶ」感覚は、日常のどんな場面で衝突しますか。","儚いもの・不完全なものに美しさを感じた、最も古い記憶は何ですか。"]}}},"full":{"answers":{"1":-1,"2":1,"3":0,"4":2,"5":-2,"6":2,"7":-1,"8":3,"9":0,"10":2,"11":-2,"12":3,"13":-1,"14":3,"15":-2,"16":2,"17":-1,"18":2,"19":-1,"20":1,"21":1,"22":0,"23":1,"24":-1,"25":3,"26":-1,"27":2,"28":-1,"29":-2,"30":2,"31":-2,"32":3,"33":2,"34":3,"35":-1,"36":2,"37":-1,"38":1,"39":0,"40":1,"41":-1,"42":1,"43":-2,"44":3,"45":0,"46":2,"47":0,"48":2,"49":-1,"50":3,"51":-1,"52":3,"53":-1,"54":1,"55":-1,"56":2,"57":1,"58":3,"59":-2,"60":2,"61":1,"62":1,"63":-1,"64":2,"65":1,"66":1,"67":0,"68":1,"69":-1,"70":3,"71":-2,"72":2,"145":-1,"146":1,"147":1,"148":2,"149":2,"150":-1,"151":0,"152":-1,"153":-1,"154":2,"155":-2,"156":3,"73":1,"74":-1,"75":1,"76":0,"77":-2,"78":2,"79":-1,"80":2,"81":0,"82":2,"83":-1,"84":3,"85":2,"86":-2,"87":2,"88":-1,"89":1,"90":2,"91":0,"92":2,"93":-1,"94":2,"95":-1,"96":3,"97":1,"98":1,"99":2,"100":-1,"101":2,"102":1,"103":2,"104":-2,"105":-1,"106":3,"107":-1,"108":3,"109":2,"110":3,"111":1,"112":2,"113":0,"114":1,"115":1,"116":1,"117":-2,"118":2,"119":-1,"120":3,"121":0,"122":2,"123":-1,"124":2,"125":-2,"126":3,"127":1,"128":2,"129":0,"130":1,"131":-1,"132":1,"133":1,"134":2,"135":0,"136":2,"137":0,"138":1,"139":0,"140":1,"141":0,"142":1,"143":1,"144":1,"157":-1,"158":2,"159":1,"160":1,"161":1,"162":1,"163":1,"164":0,"165":-2,"166":3,"167":-1,"168":2},"dil":{"D1":"B","D2":"B","D3":"B","D4":"B","D5":"A","D6":"B","D7":"B","D8":"B","D9":"B","D10":"A","D11":"B"},"free":{"F1":"20代で海外を一人旅したとき、価値観のまったく違う人たちと暮らした経験。自分の「当たり前」が場所によって簡単に崩れると知った。","F2":"人を手段として扱わないこと。","F3":"自分で選んだ道を、身近な人と静かに味わいながら歩けること。","F4":"安定した会社を辞めて、小さな会社に転職するかどうか。最後は「5年後に後悔しないのはどちらか」で決めた。","F5":"以前は努力すれば何とかなると思っていたが、身近な人が病気で働けなくなるのを見て、本人の力ではどうにもならないことがあると知った。","F6":"祖母。多くを持たず、季節の移ろいを楽しみながら、誰に対しても同じ態度で接していた。","F7":"立場の弱い人を、自分の目的のために利用すること。","F8":"自分の考えを持ちながら、違う考えの人の話を面白がって聞ける人でいたい。","F9":"相手が自分らしくいられるように、毎日少しずつ手をかけ続けること。祖母と祖父の暮らしを見て、そう思うようになった。"},"ai":{"A":{"type_catch":"一線を守る、自然派の実存者","type_sub":"意味は自分で編み、越えてはならない線だけは手放さない人","summary":"あなたの回答で最も強く出たのは、「人生の意味は与えられるものではなく、自分で選び取るもの」という立場です。それと同じくらい強いのが、結果より原理を重んじる倫理観で、「人を手段として扱わない」という一線を持っています。自由意志への信頼も強く、自分の選択は自分のものだと感じています。\n\n一方で、その「自分」は孤立した個ではありません。自然の一部として、また人との関係の中で生きる存在として捉えられています。理屈より直観や身体で「わかる」ことを信頼し、移ろうもの、不完全なものに美と価値を見いだします。社会については穏やかに変革寄りで、経済ではやや再分配を支持します。全体として、自由に選び取る実存的な姿勢と、自然や関係に身を置く東洋的な感覚が、一つの原理（他者を手段にしない）で束ねられた思想だといえます。","key_traits":[{"title":"意味は自分で創る","desc":"使命を外から与えられるより、自分で選び取ることを重んじる"},{"title":"原理を守る","desc":"結果がよくても、越えてはならない一線は守るべきだと考える"},{"title":"自由意志","desc":"同じ状況でも別の選択ができたはずだ、と強く感じる"},{"title":"自然との一体","desc":"自然を資源ではなく、自分がその一部である世界として感じる"},{"title":"直観と身体の知","desc":"言葉や分析で捉えきれない「わかる」感覚を信頼する"}],"domains":{"世界・宇宙":"宇宙そのものに定められた目的はやや薄いと感じつつ、自分の選択は自分のものだという感覚がはっきりしています。歴史や繁栄はいずれ移ろうものと捉え、人間を自然の外から管理する存在ではなく、その内側にいる存在だと感じています。ジレンマでも、雇用より森を守る選択（D6）をしており、自然観は回答全体で一貫しています。宇宙に目的を求めない一方で、自然の中に身を置く感覚を大切にしている点が、この領域の特徴です。近い思想に挙がったティク・ナット・ハンや荘子は、「すべては互いに依存し、移ろう」という見方であなたと重なります。","知と真理":"真実は語る人や時代によって姿を変えると考えつつ、数学の正しさや普遍的な道徳には完全には否定しきらない、中程度の相対主義です。知の方法では直観と身体の側がはっきりしており、職人の技のように言葉にすると失われる知を強く信頼しています。理屈を積み上げるより、経験を通じて腑に落ちることを判断の拠り所にするタイプです。老子やメルロ＝ポンティとの近さは、分析的な知性より、生きた経験の中で世界をつかむ姿勢の共通点から来ています。","人間と自己":"人をやや性善的に見ており、困っている人には多くの人が手を差し伸べると考えています。自己は関係の中で形づくられるものと捉え、場面によって自分が変わることも自然だと受け止めています。人生の意味は自分で創るという立場は最も強く、「人生の目的が書かれた手紙」も読まない（D8）と答えました。一方で、人がどこまで環境に規定されるかについては迷いが大きく、努力の力も環境の力も強く肯定しています。自由記述F5の、身近な人の病気を見た経験が、この迷いの背景にあると考えられます（推測）。","愛と関係":"この領域でいちばんはっきりしているのは、愛は「落ちるもの」ではなく「育てるもの」だという立場です。ときめきより日々の小さな積み重ねを重んじ、約束や誓いには移ろう気持ちを支える力があると考えています。自由記述F9の「毎日少しずつ手をかけ続けること」という言葉とも一致しています。愛の本質では、見返りを求めない与える愛の側にやや寄っていますが、愛する人に特別に見ていてほしいという気持ちも否定していません。愛の範囲は中庸で、家族への特別な思いを認めつつ、ジレンマでは家族の不正も告げる側を選びました（D11）。近い思想に挙がったフロムやベル・フックスは、愛を感情ではなく技術や行為として捉える点で、あなたと強く重なります。","善と美":"結果よりも原理を重んじる倫理観が、全領域の中で特にはっきり出ています。約束は損をしても守る、人を手段としてだけ扱わない、という回答が揃い、つらくても親友に正直に伝える選択（D4）もしています。幸福は達成や評価よりも満ち足りた平静の側にあり、静かな毎日に豊かさを見いだします。美意識では、完成品より余白や未完成、散っていくものに心惹かれる一方、古典の価値もある程度認めています。柳宗悦や九鬼周造が近いのは、日常の中の簡素で移ろう美を尊ぶ点が重なるためです。","社会と政治":"伝統より変革と個人の自由を重んじる側にありますが、目上の人を敬うことには賛成しており、伝統を全面的に否定する立場ではありません。経済では、最低限の生活保障や相続への課税にやや賛成し、ジレンマでも全員同じ給料の職場を選びました（D5）。国家観はやや世界市民寄りで、災害時には被害の大きい他国を優先する選択（D7）をしています。いずれも極端ではなく、個人の自由と弱い立場の人への配慮を両立させようとする、穏やかなリベラルの位置だといえます。","未来":"技術への期待と不安が拮抗した中庸の位置です。技術の進歩は長い目で人類を幸せにすると考えつつ、SNSが社会を悪くしている面や、便利さと引き換えに失われる人間らしさにも敏感です。記憶と人格をデジタルに移して永遠に生きる技術は使わない（D9）、幸福な体験を与える装置にも入らない（D2）と答えており、技術そのものより、それが生の手触りをどう変えるかを判断の基準にしていると考えられます（推測）。"},"axis_notes":{"A1":"宇宙に定められた目的はやや薄いと見ていますが、確信度は中程度です。偶然の重なりに導きを感じる瞬間も、まったくないわけではないようです。","A2":"「自分は別の選択ができた」という感覚が強く、答えも揃っています。人生の結果を自分の選択として引き受ける姿勢がはっきりしています。","A3":"すべては移ろうという無常観が強めです。ただ、今の時代を昔より良いと見る回答もあり、進歩を全否定はしていません。","A4":"自然そのものに価値を見る立場が強く、答えも一貫しています。ジレンマでも森を守る側を選びました。","A5":"真実は立場で変わると考えつつ、普遍的な道徳の存在にもやや賛成しています。相対主義と普遍主義の間で揺れがある軸です。","A18":"直観や身体で「わかる」知への信頼が強く、確信度も高い軸です。言葉や分析では捉えきれないものがあると感じています。","A6":"人間をやや性善的に見ています。ただし、権力を持つと人は堕落するとも考えており、人の弱さへの目配りもあります。","A7":"自己を関係の中で捉える側ですが、「自分らしさ」も大切にしており、確信度は中程度です。","A8":"最も強く出た軸です。意味は自分で選び取るものだという立場が、質問とジレンマの両方で一貫しています。","A9":"努力の力と環境の力の両方を強く肯定しており、確信度が低い軸です。どちらを重く見るかが、場面によって変わっている可能性があります。","A10":"スコアは中庸です。宗教は人が生み出したものだと考えつつ、亡くなった人とのつながりも感じており、どちらとも決めていない状態です。","A19":"与える愛の側にやや寄っていますが、確信度は中程度です。無償の愛を理想としつつ、自分が満たされたい気持ちも自然に認めています。","A20":"ほぼ中庸です。身近な人を優先する気持ちと、誰にでも同じように接したいという思いが、場面によって入れ替わっているようです。","A21":"愛は意志と積み重ねで育てるものだという立場がはっきりしており、答えもよく揃っています。「運命の人」という感覚にはあまり共感していません。","A11":"結果より原理を重んじる立場が強く、答えも揃っています。「人を手段として扱わない」が判断の軸になっています。","A12":"達成より平静を幸福とする立場で、確信度も高めです。挑戦そのものを否定しているわけではありません。","A13":"不完全で儚いものに美を感じる側です。古典の価値は認めており、確信度は中程度です。","A14":"やや再分配寄りで、答えは揃っています。生活保障や相続課税への賛成が、この位置をつくっています。","A15":"変革と個人の自由の側ですが、目上を敬うことには賛成しており、穏やかな改革志向です。","A16":"やや世界市民寄りです。自国の文化への誇りも持っており、両方を大切にする位置です。","A17":"技術への期待と懐疑が拮抗した中庸に近い位置です。期待する場面と警戒する場面を、使い分けていると考えられます。"}},"B":{"overall":[{"name":"ベンヤミン","thought":"技術や近代化によって失われていく一回限りのもの（アウラ）に目を向け、進歩の物語を、敗者や失われたものの側から問い直した。歴史を直線的な進歩ではなく、瓦礫が積み重なる過程として見た。","similar":"移ろうもの、儚いものに価値を見る点（歴史観・美意識）が強く一致しています。技術そのものより、それが人間の経験をどう変えるかに関心を持つ点も重なります。","different":"ベンヤミンの歴史観には、過去の敗者を救い出そうとする政治的な緊張があります。あなたの無常観は、より静かに受け入れる方向にあり、救済や闘争の色は薄いと考えられます（推測）。","question":"あなたが「失われていく」と感じているもので、手放したくないものは何ですか。","book":"ヴァルター・ベンヤミン『複製技術時代の芸術作品』（短く、入口に向く）"},{"name":"バウマン","thought":"固定した制度や共同体が溶けて流動化した現代を「液状化する近代」と呼び、人々が不安と選択の責任を一人で背負う状況を描いた。","similar":"社会や価値観は固定したものではなく移ろうと見る点、人は構造の影響を受けると考える点が一致しています。関係の中の自己という捉え方も重なります。","different":"バウマンは流動化を不安の源として批判的に描きますが、あなたは「自分で選び取る自由」を前向きに引き受ける側にいます。同じ流動性を、あなたは機会として見ている可能性があります（推測）。","question":"選択肢が多すぎて不安になるとき、あなたは何を手がかりに選んでいますか。","book":"ジグムント・バウマン『リキッド・モダニティ』"},{"name":"クリシュナムルティ","thought":"宗教や国家、教師を含むあらゆる権威を退け、自分自身の思考や条件づけをありのままに観察することで、心は自由になると説いた。","similar":"権威や既成の型に頼らず、自分の目で物事を見ようとする姿勢、理屈より直接の気づきを重んじる点、心の平静を幸福とする点が一致しています。","different":"クリシュナムルティは「自分で意味をつくる」ことさえ、思考による条件づけとして疑います。意味を主体的に編もうとするあなたとは、自己の扱い方に違いがあります。","question":"あなたが「自分で選んだ」と思っている価値観のうち、誰かから受け取ったものはどれですか。","book":"クリシュナムルティ『自由とは何か』"},{"name":"フロム","thought":"近代人は自由を得たものの孤独と不安に耐えきれず、権威への服従によって自由から逃げ出したと分析した。愛は能動的な技術であり、「持つこと」より「在ること」を生き方の軸にすべきだと説いた。","similar":"自由を自分で引き受ける姿勢と、平静や在り方を重んじる幸福観が重なります。人間をやや性善的に見ながら、環境の影響も認める点も共通しています。","different":"フロムは精神分析と社会批判を結びつけ、資本主義の構造を強く問題にします。あなたの経済観はやや再分配寄りにとどまり、体制批判の色はフロムより穏やかです。","question":"あなたが「持つ」より「在る」を選んだ場面は、最近いつでしたか。","book":"エーリッヒ・フロム『愛するということ』"},{"name":"鶴見俊輔","thought":"アメリカのプラグマティズムを日本に紹介し、専門家ではない人々の暮らしの中の表現（限界芸術）に価値を見いだした。思想を生活の手触りから考え、市民として反戦運動にも参加した。","similar":"固定した真理より経験に根ざした考え方を重んじる点、日常の中の不完全な美を尊ぶ点、穏やかなリベラルとしての社会観が広く一致しています。","different":"鶴見は思想を集団での実践や運動に結びつけましたが、あなたの回答からは、社会への働きかけより個人の生き方に重心があると読めます（推測）。","question":"あなたの考えを、誰かと一緒に「行動」に移したことはありますか。","book":"鶴見俊輔『限界芸術論』"}],"opposites":[{"name":"ライプニッツ","why":"この世界は神があらかじめ定めた調和に従う「最善の世界」だとする、秩序・決定論・理性の立場です。宇宙観、運命観、知の方法など多くの軸で、あなたと逆の位置にあります。","learn":"偶然や無常に見えるものの背後に、筋の通った秩序を探そうとする態度は、直観に頼りがちな判断を点検する視点になります。"},{"name":"技術楽観論・シンギュラリティ（カーツワイル）","why":"技術の進歩は加速し、人間は機械と融合して限界を超えていくという見方です。技術観、歴史観、自然観で、あなたと正反対の立場にあります。","learn":"技術が人間の苦しみを実際に減らしてきた面を、具体的なデータで見る視点です。「人間らしさが失われる」という感覚を検証する相手になります。"},{"name":"カルヴァン","why":"救われる者はあらかじめ神に定められているとする予定説と、与えられた職業に勤勉に励む倫理です。自由意志、人生の意味、幸福観で、あなたと遠い位置にあります。","learn":"自分で選んだのではない役割を、使命として引き受けることで生まれる強さです。「意味は自分で創る」という立場の限界を考える手がかりになります。"}],"tensions":[{"title":"自由意志を信じつつ、人は環境に規定されるとも考える","text":"自分の人生については「別の選択ができた」と強く感じ、悪い結果も自分の責任と考えています。一方で、人の能力や価値観は家庭や環境に大きく左右されるとも考え、過酷な環境で育った人の刑は軽くすべきだと答えました（D10）。自分には自由と責任を、他人には環境への配慮を当てはめている可能性があります（推測）。これは矛盾というより、自分に厳しく他人に寛容であろうとする姿勢の表れとも読めます。"},{"title":"真理は相対的だと考えつつ、越えてはならない一線を守る","text":"「真実は立場で変わる」「自分の正しさも時代が違えば違った」と考えながら、「人を手段として扱わない」という一線はどんな場合も譲りません。相対主義の中で、なぜその一線だけは揺るがないのか。自由記述F7で、立場の弱い人を利用することへの強い違和感を挙げており、ここにあなたの思想の最も固い核があると考えられます。"},{"title":"自己は関係の中にあると考えつつ、国や共同体より世界市民を選ぶ","text":"自分は周りとの関係で形づくられると感じている一方、国籍より一人の人間としてのつながりを重く見ています。あなたを形づくった「関係」は、家族や身近な人（F6の祖母）のような具体的な範囲にあるのに、倫理的な配慮は国境を越えて広がっている、という構図が見えます（推測）。"}],"hesitations":[{"axis":"主体と構造","text":"「どんな環境でも志があれば道は開ける」と「能力は家庭の経済状況に左右される」の両方に強く賛成しています。自分の人生は努力で切り開いてきた実感がある一方、身近な人の病気（F5）を通じて、本人の力ではどうにもならない現実も知った。その二つの経験が、まだ一つの考えにまとまっていない状態と読めます。"}],"values":[{"value":"人の尊厳","evidence":"人を手段として扱わない（Q120、F2）、立場の弱い人の利用への違和感（F7）が、回答全体で最も一貫しています。"},{"value":"自分で選ぶ自由","evidence":"意味は自分で創る、目的の手紙を読まない（D8）、転職を「後悔しないか」で決めた（F4）ことに表れています。"},{"value":"誠実さ","evidence":"損をしても約束を守る（Q118）、つらくても親友に正直に伝える（D4）という回答が揃っています。"},{"value":"簡素で静かな豊かさ","evidence":"平静を幸福とする回答と、多くを持たず季節を楽しんだ祖母への尊敬（F6）が重なっています。"}],"biases":[{"name":"自己奉仕バイアスの裏返し","evidence":"自分の結果は自分の選択の責任とする一方、他人の境遇は環境の影響が大きいと考えています。自分に厳しく、他人に寛容な非対称がある可能性があります。","check":"同じ状況の他人を見たら、自分にも同じ配慮をするだろうか？"},{"name":"直観への過信","evidence":"第一印象や直感は当たると考え、分析より身体で「わかる」ことを重んじています。直観が外れた経験は、記憶に残りにくい可能性があります。","check":"その直感が外れていたとしたら、どんな兆しがあったはずか？"},{"name":"ノスタルジーによる美化","evidence":"儚いもの、失われていくものに強く価値を感じています。過去や手仕事を、実際以上に美しく見ている可能性があります。","check":"失われていくそのものに、手放してよい部分はないだろうか？"}],"deep_questions":["「人を手段として扱わない」という一線は、なぜあなたにとってそれほど大事なのですか。","「意味は自分で創る」と考えるようになったのは、何がきっかけでしたか。","この一線を初めて意識した出来事を、具体的な場面で思い出せますか。","祖母の生き方から受け継いだと感じるものは何ですか。それは、いつ気づきましたか。","別の国や家庭に生まれていたら、今と同じ考えを持っていたと思いますか。","身近な人の病気を見る経験がなかったら、今も「努力すれば何とかなる」と考えていたでしょうか。","「自分で選ぶ自由」と「人への誠実さ」がぶつかったとき、あなたはどちらを取りますか。","「静かな豊かさ」と「挑戦」のどちらかしか選べないとしたら、10年後の自分はどちらを望みますか。"]}}}};
+const CHARSET = new Set(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~¢£§¨©¬°±´¶·×÷ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρστυφχψωЁАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяё‐–—―‖‘’“”†‡‥…‰′″※℃Å←↑→↓↘⇒⇔∀∂∃∇∈∋−√∝∞∠∧∨∩∪∫∬∴∵∽≠≡≦≧≪≫⊂⊃⊆⊇⊥⌒①②③④⑤⑥⑦⑧⑨⑩─━│┃┌┏┐┓└┗┘┛├┝┠┣┤┥┨┫┬┯┰┳┴┷┸┻┼┿╂╋■□▲△▼▽◆◇○◎●◯★☆♀♂♪♭♯✓　、。〃々〆〇〈〉《》「」『』【】〒〓〔〕〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをん゛゜ゝゞァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶ・ーヽヾ一丁七万丈三上下不与丐丑且丕世丗丘丙丞両並个中丱串丶丸丹主丼丿乂乃久之乍乎乏乕乖乗乘乙九乞也乢乱乳乾亀亂亅了予争亊事二于云互五井亘亙些亜亞亟亠亡亢交亥亦亨享京亭亮亰亳亶人什仁仂仄仆仇今介仍从仏仔仕他仗付仙仝仞仟代令以仭仮仰仲件价任企伉伊伍伎伏伐休会伜伝伯估伴伶伸伺似伽佃但佇位低住佐佑体何佗余佚佛作佝佞佩佯佰佳併佶佻佼使侃來侈例侍侏侑侖侘供依侠価侫侭侮侯侵侶便係促俄俊俎俐俑俔俗俘俚俛保俟信俣俤俥修俯俳俵俶俸俺俾倅倆倉個倍倏們倒倔倖候倚借倡倣値倥倦倨倩倪倫倬倭倶倹偃假偈偉偏偐偕偖做停健偬偲側偵偶偸偽傀傅傍傑傘備傚催傭傲傳傴債傷傾僂僅僉僊働像僑僕僖僚僞僣僥僧僭僮僵價僻儀儁儂億儉儒儔儕儖儘儚償儡優儲儷儺儻儼儿兀允元兄充兆兇先光克兌免兎児兒兔党兜兢入全兩兪八公六兮共兵其具典兼冀冂内円冉冊册再冏冐冑冒冓冕冖冗写冠冢冤冥冦冨冩冪冫冬冰冱冲决冴况冶冷冽凄凅准凉凋凌凍凖凛凜凝几凡処凧凩凪凭凰凱凵凶凸凹出函凾刀刃刄分切刈刊刋刎刑刔列初判別刧利刪刮到刳制刷券刹刺刻剃剄則削剋剌前剏剔剖剛剞剣剤剥剩剪副剰剱割剳剴創剽剿劃劇劈劉劍劑劒劔力功加劣助努劫劬劭励労劵効劼劾勁勃勅勇勉勍勒動勗勘務勝勞募勠勢勣勤勦勧勲勳勵勸勹勺勾勿匁匂包匆匈匍匏匐匕化北匙匚匝匠匡匣匪匯匱匳匸匹区医匿區十千卅卆升午卉半卍卑卒卓協南単博卜卞占卦卩卮卯印危即却卵卷卸卻卿厂厄厖厘厚原厠厥厦厨厩厭厮厰厳厶去参參又叉及友双反収叔取受叙叛叟叡叢口古句叨叩只叫召叭叮可台叱史右叶号司叺吁吃各合吉吊吋同名后吏吐向君吝吟吠否吩含听吭吮吶吸吹吻吼吽吾呀呂呆呈呉告呎呑呟周呪呰呱味呵呶呷呻呼命咀咄咆咋和咎咏咐咒咢咤咥咨咫咬咯咲咳咸咼咽咾哀品哂哄哇哈哉哘員哢哥哦哨哩哭哮哲哺哽唄唆唇唏唐唔唖售唯唱唳唸唹唾啀啄啅商啌問啓啖啗啜啝啣啻啼啾喀喃善喇喉喊喋喘喙喚喜喝喞喟喧喨喩喪喫喬單喰営嗄嗅嗇嗔嗚嗜嗟嗣嗤嗷嗹嗽嗾嘆嘉嘔嘖嘗嘘嘛嘩嘯嘱嘲嘴嘶嘸噂噌噎噐噛噤器噪噫噬噴噸噺嚀嚆嚇嚊嚏嚔嚠嚢嚥嚮嚴嚶嚼囀囁囂囃囈囎囑囓囗囘囚四回因団囮困囲図囹固国囿圀圃圄圈圉國圍圏園圓圖團圜土圦圧在圭地圷圸圻址坂均坊坎坏坐坑坡坤坦坩坪坿垂垈垉型垓垠垢垣垤垪垰垳埀埃埆埋城埒埓埔埖埜域埠埣埴執培基埼堀堂堅堆堊堋堕堙堝堡堤堪堯堰報場堵堺堽塀塁塊塋塑塒塔塗塘塙塚塞塢塩填塰塲塵塹塾境墅墓増墜墟墨墫墮墳墸墹墺墻墾壁壅壇壊壌壑壓壕壗壘壙壜壞壟壤壥士壬壮壯声壱売壷壹壺壻壼壽夂変夊夏夐夕外夘夙多夛夜夢夥大天太夫夬夭央失夲夷夸夾奄奇奈奉奎奏奐契奔奕套奘奚奠奢奥奧奨奩奪奬奮女奴奸好妁如妃妄妊妍妓妖妙妛妝妣妥妨妬妲妹妻妾姆姉始姐姑姓委姙姚姜姥姦姨姪姫姶姻姿威娃娉娑娘娚娜娟娠娥娩娯娵娶娼婀婁婆婉婚婢婦婪婬婿媒媚媛媼媽媾嫁嫂嫉嫋嫌嫐嫖嫗嫡嫣嫦嫩嫺嫻嬉嬋嬌嬖嬢嬪嬬嬰嬲嬶嬾孀孃孅子孑孔孕字存孚孛孜孝孟季孤孥学孩孫孰孱孳孵學孺宀它宅宇守安宋完宍宏宕宗官宙定宛宜宝実客宣室宥宦宮宰害宴宵家宸容宿寂寃寄寅密寇寉富寐寒寓寔寛寝寞察寡寢寤寥實寧寨審寫寮寰寳寵寶寸寺対寿封専射尅将將專尉尊尋對導小少尓尖尚尠尢尤尨尭就尸尹尺尻尼尽尾尿局屁居屆屈届屋屍屎屏屐屑屓展属屠屡層履屬屮屯山屶屹岌岐岑岔岡岨岩岫岬岱岳岶岷岸岻岼岾峅峇峙峠峡峨峩峪峭峯峰島峺峻峽崇崋崎崑崔崕崖崗崘崙崚崛崟崢崩嵋嵌嵎嵐嵒嵜嵩嵬嵯嵳嵶嶂嶄嶇嶋嶌嶐嶝嶢嶬嶮嶷嶺嶼嶽巉巌巍巒巓巖巛川州巡巣工左巧巨巫差己已巳巴巵巷巻巽巾市布帆帋希帑帖帙帚帛帝帥師席帯帰帳帶帷常帽幀幃幄幅幇幌幎幔幕幗幟幡幢幣幤干平年幵并幸幹幺幻幼幽幾广庁広庄庇床序底庖店庚府庠度座庫庭庵庶康庸廁廂廃廈廉廊廏廐廓廖廚廛廝廟廠廡廢廣廨廩廬廰廱廳廴延廷廸建廻廼廾廿弁弃弄弉弊弋弌弍式弐弑弓弔引弖弗弘弛弟弥弦弧弩弭弯弱張強弸弼弾彁彈彊彌彎彑当彖彗彙彜彝彡形彦彩彪彫彬彭彰影彳彷役彼彿往征徂徃径待徇很徊律後徐徑徒従得徘徙從徠御徨復循徭微徳徴徹徼徽心必忌忍忖志忘忙応忝忠忤快忰忱念忸忻忽忿怎怏怐怒怕怖怙怛怜思怠怡急怦性怨怩怪怫怯怱怺恁恂恃恆恊恋恍恐恒恕恙恚恟恠恢恣恤恥恨恩恪恫恬恭息恰恵恷悁悃悄悉悋悌悍悒悔悖悗悚悛悟悠患悦悧悩悪悲悳悴悵悶悸悼悽情惆惇惑惓惘惚惜惟惠惡惣惧惨惰惱想惴惶惷惹惺惻愀愁愃愆愈愉愍愎意愕愚愛感愡愧愨愬愴愼愽愾愿慂慄慇慈慊態慌慍慎慓慕慘慙慚慝慟慢慣慥慧慨慫慮慯慰慱慳慴慵慶慷慾憂憇憊憎憐憑憔憖憙憚憤憧憩憫憬憮憲憶憺憾懃懆懇懈應懊懋懌懍懐懣懦懲懴懶懷懸懺懼懽懾懿戀戈戉戊戌戍戎成我戒戔或戚戛戝戞戟戡戦截戮戯戰戲戳戴戸戻房所扁扇扈扉手才扎打払托扛扞扠扣扨扮扱扶批扼找承技抂抃抄抉把抑抒抓抔投抖抗折抛抜択披抬抱抵抹抻押抽拂担拆拇拈拉拊拌拍拏拐拑拒拓拔拗拘拙招拜拝拠拡括拭拮拯拱拳拵拶拷拾拿持挂指挈按挌挑挙挟挧挨挫振挺挽挾挿捉捌捍捏捐捕捗捜捧捨捩捫据捲捶捷捺捻掀掃授掉掌掎掏排掖掘掛掟掠採探掣接控推掩措掫掬掲掴掵掻掾揀揃揄揆揉描提插揖揚換握揣揩揮援揶揺搆損搏搓搖搗搜搦搨搬搭搴搶携搾摂摎摘摧摩摯摶摸摺撃撈撒撓撕撚撞撤撥撩撫播撮撰撲撹撻撼擁擂擅擇操擒擔擘據擠擡擢擣擦擧擬擯擱擲擴擶擺擽擾攀攅攘攜攝攣攤攪攫攬支攴攵收攷攸改攻放政故效敍敏救敕敖敗敘教敝敞敢散敦敬数敲整敵敷數斂斃文斈斉斌斎斐斑斗料斛斜斟斡斤斥斧斫斬断斯新斷方於施旁旃旄旅旆旋旌族旒旗旙旛无旡既日旦旧旨早旬旭旱旺旻昂昃昆昇昊昌明昏易昔昜星映春昧昨昭是昴昵昶昼昿晁時晃晄晉晋晏晒晝晞晟晢晤晦晧晨晩普景晰晴晶智暁暃暄暇暈暉暎暑暖暗暘暝暢暦暫暮暴暸暹暼暾曁曄曇曉曖曙曚曜曝曠曦曩曰曲曳更曵曷書曹曼曽曾替最會月有朋服朏朔朕朖朗望朝朞期朦朧木未末本札朮朱朴朶朷朸机朽朿杁杆杉李杏材村杓杖杙杜杞束杠条杢杣杤来杪杭杯杰東杲杳杵杷杼松板枅枇枉枋枌析枕林枚果枝枠枡枢枦枩枯枳枴架枷枸枹柁柄柆柊柎柏某柑染柔柘柚柝柞柢柤柧柩柬柮柯柱柳柴柵査柾柿栂栃栄栓栖栗栞校栢栩株栫栲栴核根格栽桀桁桂桃框案桍桎桐桑桓桔桙桜桝桟档桧桴桶桷桾桿梁梃梅梍梏梓梔梗梛條梟梠梢梦梧梨梭梯械梱梳梵梶梹梺梼棄棆棉棊棋棍棒棔棕棗棘棚棟棠棡棣棧森棯棲棹棺椀椁椄椅椈椋椌植椎椏椒椙椚椛検椡椢椣椥椦椨椪椰椴椶椹椽椿楊楓楔楕楙楚楜楝楞楠楡楢楪楫業楮楯楳楴極楷楸楹楼楽楾榁概榊榎榑榔榕榛榜榠榧榮榱榲榴榻榾榿槁槃槇槊構槌槍槎槐槓様槙槝槞槧槨槫槭槲槹槻槽槿樂樅樊樋樌樒樓樔樗標樛樞樟模樢樣権横樫樮樵樶樸樹樺樽橄橇橈橋橘橙機橡橢橦橲橸橿檀檄檍檎檐檗檜檠檢檣檪檬檮檳檸檻櫁櫂櫃櫑櫓櫚櫛櫞櫟櫨櫪櫺櫻欄欅權欒欖欝欟欠次欣欧欲欷欸欹欺欽款歃歇歉歌歎歐歓歔歙歛歟歡止正此武歩歪歯歳歴歸歹死歿殀殃殄殆殉殊残殍殕殖殘殞殤殪殫殯殱殲殳殴段殷殺殻殼殿毀毅毆毋母毎毒毓比毘毛毟毫毬毯毳氈氏民氓气気氛氣氤水氷永氾汀汁求汎汐汕汗汚汝汞江池汢汨汪汰汲汳決汽汾沁沂沃沈沌沍沐沒沓沖沙沚沛没沢沫沮沱河沸油沺治沼沽沾沿況泄泅泉泊泌泓法泗泙泛泝泡波泣泥注泪泯泰泱泳洋洌洒洗洙洛洞洟津洩洪洫洲洳洵洶洸活洽派流浄浅浙浚浜浣浤浦浩浪浬浮浴海浸浹涅消涌涎涓涕涙涛涜涯液涵涸涼淀淅淆淇淋淌淑淒淕淘淙淞淡淤淦淨淪淫淬淮深淳淵混淹淺添清渇済渉渊渋渓渕渙渚減渝渟渠渡渣渤渥渦温渫測渭渮港游渺渾湃湊湍湎湖湘湛湟湧湫湮湯湲湶湾湿満溂溌溏源準溘溜溝溟溢溥溪溯溲溶溷溺溽滂滄滅滉滋滌滑滓滔滕滝滞滬滯滲滴滷滸滾滿漁漂漆漉漏漑漓演漕漠漢漣漫漬漱漲漸漾漿潁潅潔潘潛潜潟潤潦潭潮潯潰潴潸潺潼澀澁澂澄澆澎澑澗澡澣澤澪澱澳澹激濁濂濃濆濔濕濘濛濟濠濡濤濫濬濮濯濱濳濶濺濾瀁瀉瀋瀏瀑瀕瀘瀚瀛瀝瀞瀟瀦瀧瀬瀰瀲瀾灌灑灘灣火灯灰灸灼災炉炊炎炒炙炬炭炮炯炳炸点為烈烋烏烙烝烟烱烹烽焉焔焙焚焜無焦然焼煉煌煎煕煖煙煢煤煥煦照煩煬煮煽熄熈熊熏熔熕熙熟熨熬熱熹熾燃燈燉燎燐燒燔燕燗營燠燥燦燧燬燭燮燵燹燻燼燿爆爍爐爛爨爪爬爭爰爲爵父爺爻爼爽爾爿牀牆片版牋牌牒牘牙牛牝牟牡牢牧物牲牴特牽牾犀犁犂犇犒犖犠犢犧犬犯犲状犹狂狃狄狆狎狐狒狗狙狛狠狡狢狩独狭狷狸狹狼狽猊猖猗猛猜猝猟猥猩猪猫献猯猴猶猷猾猿獄獅獎獏獗獣獨獪獰獲獵獸獺獻玄率玉王玖玩玲玳玻珀珂珈珊珍珎珞珠珥珪班珮珱珸現球琅理琉琢琥琲琳琴琵琶琺琿瑁瑕瑙瑚瑛瑜瑞瑟瑠瑣瑤瑩瑪瑯瑰瑳瑶瑾璃璋璞璢璧環璽瓊瓏瓔瓜瓠瓢瓣瓦瓧瓩瓮瓰瓱瓲瓶瓷瓸甃甄甅甌甍甎甑甓甕甘甚甜甞生産甥甦用甫甬田由甲申男甸町画甼畄畆畉畊畋界畍畏畑畔留畚畛畜畝畠畢畤略畦畧畩番畫畭異畳畴當畷畸畿疂疆疇疉疊疋疎疏疑疔疚疝疣疥疫疱疲疳疵疸疹疼疽疾痂痃病症痊痍痒痔痕痘痙痛痞痢痣痩痰痲痳痴痺痼痾痿瘁瘉瘋瘍瘟瘠瘡瘢瘤瘧瘰瘴瘻療癆癇癈癌癒癖癘癜癡癢癧癨癩癪癬癰癲癶癸発登發白百皀皃的皆皇皈皋皎皐皓皖皙皚皮皰皴皷皸皹皺皿盂盃盆盈益盍盒盖盗盛盜盞盟盡監盤盥盧盪目盲直相盻盾省眄眇眈眉看県眛眞真眠眤眥眦眩眷眸眺眼着睇睚睛睡督睥睦睨睫睹睾睿瞋瞎瞑瞞瞠瞥瞬瞭瞰瞳瞶瞹瞻瞼瞽瞿矇矍矗矚矛矜矢矣知矧矩短矮矯石矼砂砌砒研砕砠砥砦砧砲破砺砿硅硝硫硬硯硲硴硼碁碆碇碌碍碎碑碓碕碗碚碣碧碩碪碯碵確碼碾磁磅磆磊磋磐磑磔磚磧磨磬磯磴磽礁礇礎礑礒礙礦礪礫礬示礼社祀祁祇祈祉祐祓祕祖祗祚祝神祟祠祢祥票祭祷祺祿禀禁禄禅禊禍禎福禝禦禧禪禮禰禳禹禺禽禾禿秀私秉秋科秒秕秘租秡秣秤秦秧秩秬称移稀稈程稍税稔稗稘稙稚稜稟稠種稱稲稷稻稼稽稾稿穀穂穃穆穉積穎穏穐穗穡穢穣穩穫穰穴究穹空穽穿突窃窄窈窒窓窕窖窗窘窟窩窪窮窯窰窶窺窿竃竄竅竇竈竊立竍竏竒竓竕站竚竜竝竟章竡竢竣童竦竪竭端竰競竸竹竺竿笂笄笆笈笊笋笏笑笘笙笛笞笠笥符笨第笳笵笶笹筅筆筈等筋筌筍筏筐筑筒答策筝筥筧筬筮筰筱筴筵筺箆箇箋箍箏箒箔箕算箘箙箚箜箝箟管箪箭箱箴箸節篁範篆篇築篋篌篏篝篠篤篥篦篩篭篳篶篷簀簇簍簑簒簓簔簗簟簡簣簧簪簫簷簸簽簾簿籀籃籌籍籏籐籔籖籘籟籠籤籥籬米籵籾粁粂粃粉粋粍粐粒粕粗粘粛粟粡粢粤粥粧粨粫粭粮粱粲粳粹粽精糀糂糅糊糎糒糖糘糜糞糟糠糢糧糯糲糴糶糸糺系糾紀紂約紅紆紊紋納紐純紕紗紘紙級紛紜素紡索紫紬紮累細紲紳紵紹紺紿終絃組絅絆絋経絎絏結絖絛絞絡絢絣給絨絮統絲絳絵絶絹絽綉綏經継続綛綜綟綢綣綫綬維綮綯綰綱網綴綵綸綺綻綽綾綿緇緊緋総緑緒緕緘線緜緝緞締緡緤編緩緬緯緲練緻縁縄縅縉縊縋縒縛縞縟縡縢縣縦縫縮縱縲縵縷縹縺縻總績繁繃繆繊繋繍織繕繖繙繚繝繞繦繧繩繪繭繰繹繻繼繽繿纂纃纈纉續纎纏纐纒纓纔纖纛纜缶缸缺罅罌罍罎罐网罔罕罘罟罠罧罨罩罪罫置罰署罵罷罸罹羂羃羅羆羇羈羊羌美羔羚羝羞羣群羨義羮羯羲羶羸羹羽翁翅翆翊翌習翔翕翠翡翦翩翫翰翳翹翻翼耀老考耄者耆耋而耐耒耕耗耘耙耜耡耨耳耶耻耽耿聆聊聒聖聘聚聞聟聡聢聨聯聰聲聳聴聶職聹聽聾聿肄肅肆肇肉肋肌肓肖肘肚肛肝股肢肥肩肪肬肭肯肱育肴肺胃胄胆背胎胖胙胚胛胝胞胡胤胥胯胱胴胸胼能脂脅脆脇脈脉脊脚脛脣脩脯脱脳脹脾腆腋腎腐腑腓腔腕腟腥腦腫腮腰腱腴腸腹腺腿膀膂膃膈膊膏膓膕膚膜膝膠膣膤膨膩膰膳膵膸膺膽膾膿臀臂臆臈臉臍臑臓臘臙臚臟臠臣臥臧臨自臭至致臺臻臼臾舁舂舅與興舉舊舌舍舎舐舒舖舗舘舛舜舞舟舩航舫般舮舳舵舶舷舸船艀艇艘艙艚艝艟艢艤艦艨艪艫艮良艱色艶艷艸艾芋芍芒芙芝芟芥芦芫芬芭芯花芳芸芹芻芽苅苑苒苓苔苗苙苛苜苞苟苡苣若苦苧苫英苳苴苹苺苻茂范茄茅茆茉茎茖茗茘茜茣茨茫茯茱茲茴茵茶茸茹荀荅草荊荏荐荒荘荳荵荷荻荼莅莇莉莊莎莓莖莚莞莟莠莢莨莪莫莱莵莽菁菅菊菌菎菓菖菘菜菟菠菩菫華菰菱菲菴菷菻菽萃萄萇萋萌萍萎萓萠萢萩萪萬萱萵萸萼落葆葉葎著葛葡葢董葦葩葫葬葭葮葯葱葵葷葹葺蒂蒄蒋蒐蒔蒙蒜蒟蒡蒭蒲蒸蒹蒻蒼蒿蓁蓄蓆蓉蓊蓋蓍蓐蓑蓖蓙蓚蓬蓮蓴蓼蓿蔀蔆蔑蔓蔔蔕蔗蔘蔚蔟蔡蔦蔬蔭蔵蔽蕀蕁蕃蕈蕉蕊蕋蕎蕕蕗蕘蕚蕣蕨蕩蕪蕭蕷蕾薀薄薇薈薊薐薑薔薗薙薛薜薤薦薨薩薪薫薬薮薯薹薺藁藉藍藏藐藕藜藝藤藥藩藪藷藹藺藻藾蘂蘆蘇蘊蘋蘓蘖蘗蘚蘢蘭蘯蘰蘿虍虎虐虔處虚虜虞號虧虫虱虹虻蚊蚋蚌蚓蚕蚣蚤蚩蚪蚫蚯蚰蚶蛄蛆蛇蛉蛋蛍蛎蛔蛙蛛蛞蛟蛤蛩蛬蛭蛮蛯蛸蛹蛻蛾蜀蜂蜃蜆蜈蜉蜊蜍蜑蜒蜘蜚蜜蜥蜩蜴蜷蜻蜿蝉蝋蝌蝎蝓蝕蝗蝙蝟蝠蝣蝦蝨蝪蝮蝴蝶蝸蝿螂融螟螢螫螯螳螺螻螽蟀蟄蟆蟇蟋蟐蟒蟠蟯蟲蟶蟷蟹蟻蟾蠅蠍蠎蠏蠑蠕蠖蠡蠢蠣蠧蠱蠶蠹蠻血衂衄衆行衍衒術街衙衛衝衞衡衢衣表衫衰衲衵衷衽衾衿袁袂袈袋袍袒袖袗袙袞袢袤被袮袰袱袴袵袷袿裁裂裃裄装裏裔裕裘裙補裝裟裡裨裲裳裴裸裹裼製裾褂褄複褊褌褐褒褓褝褞褥褪褫褶褸褻襁襃襄襌襍襖襞襟襠襤襦襪襭襯襲襴襷襾西要覃覆覇覈覊見規覓視覗覘覚覡覦覧覩親覬覯覲観覺覽覿觀角觚觜觝解触觧觴觸言訂訃計訊訌討訐訓訖託記訛訝訟訣訥訪設許訳訴訶診註証詁詆詈詐詑詒詔評詛詞詠詢詣試詩詫詬詭詮詰話該詳詼誂誄誅誇誉誌認誑誓誕誘誚語誠誡誣誤誥誦誨説読誰課誹誼調諂諄談請諌諍諏諒論諚諛諜諞諠諡諢諤諦諧諫諭諮諱諳諷諸諺諾謀謁謂謄謇謌謎謐謔謖謗謙謚講謝謠謡謦謨謫謬謳謹謾譁證譌譎譏譖識譚譛譜譟警譫譬譯議譱譲譴護譽讀讃變讌讎讐讒讓讖讙讚谷谺谿豁豆豈豊豌豎豐豕豚象豢豪豫豬豸豹豺豼貂貅貉貊貌貍貎貔貘貝貞負財貢貧貨販貪貫責貭貮貯貰貲貳貴貶買貸費貼貽貿賀賁賂賃賄資賈賊賍賎賑賓賚賛賜賞賠賢賣賤賦質賭賺賻購賽贄贅贇贈贊贋贍贏贐贓贔贖赤赦赧赫赭走赱赳赴起趁超越趙趣趨足趺趾跂跋跌跏跖跚跛距跟跡跣跨跪跫路跳践跼跿踈踉踊踏踐踝踞踟踪踰踴踵蹂蹄蹇蹈蹉蹊蹌蹐蹕蹙蹟蹠蹣蹤蹲蹴蹶蹼躁躄躅躇躊躋躍躑躓躔躙躡躪身躬躯躰躱躾軅軆軈車軋軌軍軒軛軟転軣軫軸軻軼軽軾較輅載輊輌輒輓輔輕輙輛輜輝輟輦輩輪輯輳輸輹輻輾輿轂轄轅轆轉轌轍轎轗轜轟轡轢轣轤辛辜辞辟辣辧辨辭辮辯辰辱農辷辺辻込辿迂迄迅迎近返迚迢迥迦迩迪迫迭迯述迴迷迸迹迺追退送逃逅逆逋逍逎透逐逑逓途逕逖逗這通逝逞速造逡逢連逧逮週進逵逶逸逹逼逾遁遂遅遇遉遊運遍過遏遐遑遒道達違遖遘遙遜遞遠遡遣遥遨適遭遮遯遲遵遶遷選遺遼遽避邀邁邂邃還邇邉邊邏邑那邦邨邪邯邱邵邸郁郊郎郛郡郢郤部郭郵郷都鄂鄒鄙鄭鄰鄲酉酊酋酌配酎酒酔酖酘酢酣酥酩酪酬酲酳酵酷酸醂醇醉醋醍醐醒醗醜醢醤醪醫醯醴醵醸醺釀釁釆采釈釉釋里重野量釐金釖釘釛釜針釟釡釣釦釧釵釶釼釿鈍鈎鈑鈔鈕鈞鈩鈬鈴鈷鈿鉄鉅鉈鉉鉋鉐鉗鉚鉛鉞鉢鉤鉦鉱鉾銀銃銅銑銓銕銖銘銚銛銜銭銷銹鋏鋒鋤鋩鋪鋭鋲鋳鋸鋺鋼錆錏錐錘錙錚錠錢錣錦錨錫錬錮錯録錵錺錻鍄鍋鍍鍔鍖鍛鍜鍠鍬鍮鍵鍼鍾鎌鎔鎖鎗鎚鎧鎬鎭鎮鎰鎹鏃鏈鏐鏑鏖鏗鏘鏝鏡鏤鏥鏨鐃鐇鐐鐓鐔鐘鐙鐚鐡鐫鐵鐶鐸鐺鑁鑄鑑鑒鑓鑚鑛鑞鑠鑢鑪鑰鑵鑷鑼鑽鑾鑿钁長門閂閃閇閉閊開閏閑間閔閖閘閙閠関閣閤閥閧閨閭閲閹閻閼閾闃闇闊闌闍闔闕闖闘關闡闢闥阜阡阨阪阮阯防阻阿陀陂附陋陌降陏限陛陜陝陞陟院陣除陥陦陪陬陰陲陳陵陶陷陸険陽隅隆隈隊隋隍階随隔隕隗隘隙際障隠隣隧隨險隰隱隲隴隶隷隸隹隻隼雀雁雄雅集雇雉雋雌雍雎雑雕雖雙雛雜離難雨雪雫雰雲零雷雹電需霄霆震霈霊霍霎霏霑霓霖霙霜霞霤霧霪霰露霸霹霽霾靂靄靆靈靉青靖静靜非靠靡面靤靦靨革靫靭靱靴靹靺靼鞁鞄鞅鞆鞋鞍鞏鞐鞘鞜鞠鞣鞦鞨鞫鞭鞳鞴韃韆韈韋韓韜韭韮韲音韵韶韻響頁頂頃項順須頌頏預頑頒頓頗領頚頡頤頬頭頴頷頸頻頼頽顆顋題額顎顏顔顕願顛類顧顫顯顰顱顳顴風颪颯颱颶飃飄飆飛飜食飢飩飫飭飮飯飲飴飼飽飾餃餅餉養餌餐餒餓餔餘餝餞餠餡餤館餬餮餽餾饂饅饉饋饌饐饑饒饕饗首馗馘香馥馨馬馭馮馳馴馼駁駄駅駆駈駐駑駒駕駘駛駝駟駢駭駮駱駲駸駻駿騁騅騎騏騒験騙騨騫騰騷騾驀驂驃驅驍驕驗驚驛驟驢驤驥驩驪驫骨骭骰骸骼髀髄髏髑髓體高髞髟髢髣髦髪髫髭髮髯髱髴髷髻鬆鬘鬚鬟鬢鬣鬥鬧鬨鬩鬪鬮鬯鬱鬲鬻鬼魁魂魃魄魅魍魎魏魑魔魘魚魯魴鮃鮎鮑鮒鮓鮖鮗鮟鮠鮨鮪鮫鮭鮮鮴鮹鯀鯆鯉鯊鯏鯑鯒鯔鯖鯛鯡鯢鯣鯤鯨鯰鯱鯲鯵鰄鰆鰈鰉鰊鰌鰍鰐鰒鰓鰔鰕鰛鰡鰤鰥鰭鰮鰯鰰鰲鰹鰺鰻鰾鱆鱇鱈鱒鱗鱚鱠鱧鱶鱸鳥鳧鳩鳫鳬鳰鳳鳴鳶鴃鴆鴇鴈鴉鴎鴒鴕鴛鴟鴣鴦鴨鴪鴫鴬鴻鴾鴿鵁鵄鵆鵈鵐鵑鵙鵜鵝鵞鵠鵡鵤鵬鵯鵲鵺鶇鶉鶏鶚鶤鶩鶫鶯鶲鶴鶸鶺鶻鷁鷂鷄鷆鷏鷓鷗鷙鷦鷭鷯鷲鷸鷹鷺鷽鸚鸛鸞鹵鹸鹹鹽鹿麁麈麋麌麑麒麓麕麗麝麟麥麦麩麪麭麸麹麺麻麼麾麿黄黌黍黎黏黐黒黔默黙黛黜黝點黠黥黨黯黴黶黷黹黻黼黽鼇鼈鼎鼓鼕鼠鼡鼬鼻鼾齊齋齎齏齒齔齟齠齡齢齣齦齧齪齬齲齶齷龍龕龜龝龠！＃＄％＆（）＊＋，－．／０１２３４５６７８９：；＜＝＞？＠ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ［＼］＾＿｀ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ｛｜｝～￣￥");
+const AX = Object.fromEntries(D.axes.map(a => [a.id, a]));
+const TH = Object.fromEntries(D.thinkers.map(t => [t.name, t]));
+const LBL = {"-3":"強く反対","-2":"反対","-1":"やや反対","0":"どちらでもない","1":"やや賛成","2":"賛成","3":"強く賛成"};
+const PER_PAGE = 8;
+const MODES = {
+  lite: { label: "軽量版", perAxis: 4, overallN: 3, maxQ: 84, dil: ["D1","D2","D3"], free: ["F1","F2","F3"], time: "約19分", timeSkip: "約12分" },
+  full: { label: "完全版", perAxis: 8, overallN: 5, maxQ: 168, dil: D.dilemmas.map(d => d.id), free: D.free.map(f => f.id), time: "約42分", timeSkip: "約24分" },
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sgn = n => (n > 0 ? "+" : "") + n;
+const app = $("#app");
+
+function modeQ(mode) { return mode === "lite" ? D.q.filter(q => q.lite) : D.q; }
+function modeDil(mode) { return D.dilemmas.filter(d => MODES[mode].dil.includes(d.id)); }
+function modeFree(mode) { return D.free.filter(f => MODES[mode].free.includes(f.id)); }
+function order(mode) {
+  const by = {}; modeQ(mode).forEach(q => (by[q.ax] ??= []).push(q));
+  Object.values(by).forEach(a => a.sort((x, y) => x.no - y.no));
+  const out = []; for (let i = 0; i < MODES[mode].perAxis; i++) D.axes.forEach(a => by[a.id]?.[i] && out.push(by[a.id][i]));
+  return out;
+}
+
+let st = null;          // {mode, nick, answers, dil, free, step}
+let result = null, ai = {}, aiErr = [], isSample = false;
+const blank = (mode, nick) => ({ mode, nick, answers: {}, dil: {}, free: {}, step: 0 });
+const KEY = m => "shiso-v2-" + m;
+// claude.ai 上ならページからClaudeを呼べる。GitHub Pages では手動（コピー＆貼り付け）で解説文をつける
+const HAS_CLAUDE = typeof window.claude !== "undefined" && !!window.claude && typeof window.claude.use === "function";
+const LAST = "mot-last";
+function saveLast() { if (isSample || !result) return; try { localStorage.setItem(LAST, JSON.stringify({ mode: result.mode, answers: lastInput.answers, dil: lastInput.dil, free: lastInput.free, nick: result.nick, date: result.date, ai })); } catch (e) {} }
+function loadLast() { try { const v = JSON.parse(localStorage.getItem(LAST)); return v && v.answers && v.mode ? v : null; } catch (e) { return null; } }
+let lastInput = null;
+function save() { try { localStorage.setItem(KEY(st.mode), JSON.stringify(st)); localStorage.setItem("shiso-nick", st.nick); } catch (e) {} }
+function load(m) { try { const v = JSON.parse(localStorage.getItem(KEY(m))); return v && v.answers ? v : null; } catch (e) { return null; } }
+function clearSaved(m) { try { localStorage.removeItem(KEY(m)); } catch (e) {} }
+function lastNick() { try { return localStorage.getItem("shiso-nick") || ""; } catch (e) { return ""; } }
+
+/* ================= 計算 ================= */
+function signedByAxis(ans, mode) {
+  const acc = Object.fromEntries(D.axes.map(a => [a.id, []]));
+  modeQ(mode).forEach(q => { if (ans[q.no] !== undefined) acc[q.ax].push(ans[q.no] * q.dir); });
+  return acc;
+}
+function axisScores(ans, dil, mode) {
+  const acc = signedByAxis(ans, mode);
+  modeDil(mode).forEach(d => { const c = dil[d.id]; if (c) Object.entries(d.eff).forEach(([ax, v]) => acc[ax].push(c === "A" ? v : -v)); });
+  return Object.fromEntries(Object.entries(acc).map(([k, v]) => [k, v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length / 3 * 100) : 0]));
+}
+function hesitations(ans, mode) {
+  return D.axes.map(a => a.id).filter(ax => {
+    const qs = modeQ(mode).filter(q => q.ax === ax);
+    return qs.some(q => q.dir < 0 && (ans[q.no] ?? 0) >= 2) && qs.some(q => q.dir > 0 && (ans[q.no] ?? 0) >= 2);
+  });
+}
+function confidence(ans, mode, scores, hes) {
+  const acc = signedByAxis(ans, mode), out = {};
+  Object.entries(acc).forEach(([ax, v]) => {
+    const m = v.reduce((a, b) => a + b, 0) / (v.length || 1);
+    const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length || 1));
+    out[ax] = hes.includes(ax) || sd >= 1.7 ? "低" : (sd <= 1.1 && Math.abs(scores[ax]) >= 40 ? "高" : "中");
+  });
+  return out;
+}
+// 利用者スコア（±100）と思想家の立場（±10）を−2〜+2にそろえて比べる。
+// 思想家にとって強い立場の軸ほど重く、利用者が中庸の軸は軽く扱う。
+function sim(sc, vec, axes) {
+  let num = 0, den = 0;
+  axes.forEach(ax => {
+    const w = (Math.abs(sc[ax]) < 20 ? .5 : 1) * (0.4 + Math.abs(vec[ax]) / 10 * 0.6);
+    const u = Math.max(-2, Math.min(2, sc[ax] / 40));
+    num += w * (1 - Math.abs(u - vec[ax] / 5) / 4); den += w;
+  });
+  return den ? num / den : 0;
+}
+const disp = s => Math.max(0, Math.min(100, Math.round((s - 0.3) / 0.65 * 100)));
+function rank(sc, filter) {
+  const res = [];
+  D.thinkers.forEach(t => {
+    const all = Object.keys(t.vec), axes = all.filter(a => !filter || filter.includes(a));
+    if (!axes.length) return;
+    // 領域別：その領域ではっきりした立場（|値|5以上）を持つ思想家に限り、領域の軸を多く押さえるほど優先
+    if (filter && Math.max(...axes.map(a => Math.abs(t.vec[a]))) < 5) return;
+    let s = sim(sc, t.vec, axes) * (0.9 + 0.1 * Math.min(axes.length, 8) / 8);
+    if (filter) s = (0.7 * sim(sc, t.vec, axes) + 0.3 * sim(sc, t.vec, all)) * (0.85 + 0.15 * axes.length / filter.length);
+    res.push({ name: t.name, s, score: disp(s),
+      agree: axes.filter(a => sc[a] * t.vec[a] > 0 && Math.abs(sc[a]) >= 20 && Math.abs(t.vec[a]) >= 3),
+      differ: axes.filter(a => sc[a] * t.vec[a] < 0 && Math.abs(sc[a]) >= 20 && Math.abs(t.vec[a]) >= 3) });
+  });
+  return res.sort((a, b) => b.s - a.s);
+}
+function tensions(sc) { return D.tensions.filter(t => sc[t.a] * t.sa >= 30 && sc[t.b] * t.sb >= 30); }
+function compute(mode, ans, dil, free, nick) {
+  const scores = axisScores(ans, dil, mode), hes = hesitations(ans, mode);
+  const all = rank(scores, null);
+  const domains = {};
+  D.domains.forEach(d => { domains[d] = rank(scores, D.axes.filter(a => a.dom === d).map(a => a.id)).slice(0, 3); });
+  const topAxes = Object.keys(scores).sort((a, b) => Math.abs(scores[b]) - Math.abs(scores[a])).slice(0, mode === "full" ? 5 : 3);
+  return { mode, nick, scores, hes, conf: confidence(ans, mode, scores, hes), overall: all.slice(0, MODES[mode].overallN),
+    opposites: all.slice(-3).reverse(), domains, tensions: tensions(scores), topAxes, ans, dil, free,
+    date: new Date().toLocaleDateString("ja-JP", { year: "numeric", month: "long", day: "numeric" }) };
+}
+const pole = (ax, s) => s > 0 ? AX[ax].r : AX[ax].l;
+const thinkersIn = r => { const seen = new Set(), out = [];
+  [...r.overall, ...D.domains.flatMap(d => r.domains[d]), ...r.opposites].forEach(m => { if (!seen.has(m.name)) { seen.add(m.name); out.push(TH[m.name]); } });
+  return out; };
+
+/* ================= 画像とラベル ================= */
+const IMGS = {"hero":{"w":1600,"h":1000,"cap":["MICHELANGELO BUONARROTI","THE CREATION OF ADAM","C. 1508–1512 / FRESCO","SISTINE CHAPEL, VATICAN"]},"cover":{"w":1000,"h":1250,"cap":["AUGUSTE RODIN","THE THINKER","MODELED 1880 / BRONZE"]},"d1":{"w":800,"h":1000,"cap":["THE MOON","LUNAR SURFACE","PHOTOGRAPH"]},"d2":{"w":800,"h":1000,"cap":["PLATO & ARISTOTLE","RAFFAELLO SANZIO, THE SCHOOL OF ATHENS","1509–1511"]},"d3":{"w":800,"h":1000,"cap":["CASPAR DAVID FRIEDRICH","WANDERER ABOVE THE SEA OF FOG","C. 1818"]},"d4":{"w":800,"h":1000,"cap":["JACQUES-LOUIS DAVID","THE DEATH OF SOCRATES","1787"]},"d5":{"w":800,"h":1000,"cap":["RAFFAELLO SANZIO","THE SCHOOL OF ATHENS","1509–1511"]},"d6":{"w":800,"h":1000,"cap":["WINGED VICTORY OF SAMOTHRACE","MARBLE, C. 190 BC","MUSÉE DU LOUVRE"]},"band":{"w":1800,"h":686,"cap":["HASEGAWA TŌHAKU","PINE TREES (SHŌRIN-ZU BYŌBU)","LATE 16TH CENTURY / INK ON PAPER"]},"wait":{"w":1000,"h":1000,"cap":["HASEGAWA TŌHAKU","PINE TREES, DETAIL","LATE 16TH CENTURY"]},"d7":{"w":800,"h":1000,"cap":["GUSTAV KLIMT","THE KISS (DER KUSS)","1907–1908 / OIL AND GOLD LEAF","BELVEDERE, VIENNA"]}};
+const DOM_EN = { "世界・宇宙": "Cosmos", "知と真理": "Truth", "人間と自己": "Self", "愛と関係": "Love", "善と美": "Good & Beauty", "社会と政治": "Society", "未来": "Future" };
+const DOM_IMG = { "世界・宇宙": "d1", "知と真理": "d2", "人間と自己": "d3", "愛と関係": "d7", "善と美": "d4", "社会と政治": "d5", "未来": "d6" };
+const MODE_EN = { lite: "Lite", full: "Complete" };
+const NAME_RE = /^[A-Za-z][A-Za-z0-9 .'\-]{0,19}$/;
+const pic = (slot, eager) => { const m = IMGS[slot]; return `<img src="img/${slot}.jpg" width="${m.w}" height="${m.h}" alt="${esc(m.cap[0])}"${eager ? "" : ` loading="lazy"`}>`; };
+const cap = slot => IMGS[slot].cap.map(esc).join("<br>");
+const pad = (n, w = 2) => String(n).padStart(w, "0");
+const shead = (no, en, ja) => `<div class="shead"><span class="mono no">No. ${pad(no)}</span><h2>${en}</h2><div class="ja">${ja}</div></div>`;
+
+/* ================= トップ ================= */
+function renderIntro() {
+  $("#topinfo").textContent = `${D.thinkers.length} Thinkers`;
+  const n0 = lastNick(), nick = NAME_RE.test(n0) ? n0 : "";
+  const card = (m, i) => { const s = load(m), n = s ? Object.keys(s.answers).length + Object.keys(s.dil).length : 0, M = MODES[m], total = M.maxQ + M.dil.length;
+    return `<section class="mode ${m}"><div class="head"><span class="mono">${pad(i)}</span><span class="mono">${m === "lite" ? "Overview" : "In depth"}</span></div>
+      <h3>${MODE_EN[m]}</h3><div class="jp">${M.label}</div>
+      <div class="stats mono"><span>${M.maxQ} Questions</span><span>${M.dil.length} Dilemmas</span><span>${M.free.length} Notes</span><span>${M.time}</span></div>
+      ${m === "lite" ? `<p>21の軸で思想の輪郭を描き、近い思想家3人・遠い思想家3人と、考えが引っ張り合っているところを示します。</p>`
+        : `<p>各軸を8問で測り、軸ごとの確信の強さまで読み取ります。分析もより詳しくなります。</p>
+           <ul><li>軸ごとの読み解きと確信度</li><li>近い思想5人・遠い思想3人の詳しい比較</li><li>大切にしている価値と、思い込みのクセの仮説</li></ul>`}
+      <div class="acts"><button class="go" data-start="${m}">${n ? "Continue　続きから" : "Start　はじめる"}</button>
+      ${n ? `<button class="go sm plain" data-reset="${m}">最初からやり直す</button>` : ""}</div>
+      ${n ? `<span class="resume">${esc(s.nick)} の回答が ${n} / ${total} 問分残っています</span>` : ""}</section>`; };
+  const tiles = D.domains.map((d, i) => { const axes = D.axes.filter(a => a.dom === d);
+    return `<figure class="tile">${pic(DOM_IMG[d])}<div class="t"><b>${DOM_EN[d]}</b><span class="mono">${pad(i + 1)}</span></div>
+      <div class="q">${esc(d)}</div><div class="axes">${axes.map(a => esc(a.name)).join("・")}</div><figcaption class="mono cap">${esc(IMGS[DOM_IMG[d]].cap[0])} — ${esc(IMGS[DOM_IMG[d]].cap[1])}</figcaption></figure>`; }).join("");
+  app.innerHTML = `
+  <section class="hero">
+    <h1 class="big">Map of<br>Thought.</h1>
+    <div class="rule"></div>
+    <div class="under"><div><div class="sub">Where do you stand among<br>2,500 years of philosophy?</div><div class="ja">あなたの考えは、どの思想家に近いか。</div></div>
+      <div class="index mono">${D.domains.map((d, i) => `<span>${pad(i + 1)}</span><span>${DOM_EN[d]}</span>`).join("")}</div></div>
+  </section>
+  <figure class="plate"><div class="capbar mono"><span>${cap("hero")}</span><span class="c"><span class="seal2">MAP OF<br>THOUGHT</span></span><span class="r">21 Axes<br>168 Questions<br>${D.thinkers.length} Thinkers<br>Edition 04</span></div>${pic("hero", true)}</figure>
+  <section class="about"><p class="ja">宇宙や運命の捉え方から、愛、倫理、美意識、政治、テクノロジーまで。固定の質問に答えると、あなたの思想を21の軸で地図にし、近い哲学者・思想・宗教を${D.thinkers.length}件から探します。正解や優劣はありません。直感で、いまの自分に近いほうを選んでください。</p>
+    <p class="en">A quiet instrument for locating your own thought — from cosmos and fate to love, ethics, beauty, politics and technology.</p></section>
+  <section class="begin">${shead(1, "Begin", "名前を入れて、診断の長さを選ぶ")}
+    <div class="name"><label class="mono" for="nick">Name</label>
+      <input id="nick" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Please enter your name in English" value="${esc(nick)}">
+      <span class="hint">レポートの右上とPDFのファイル名に入ります。英字で20字まで。本名でなくてかまいません。</span>
+      <span class="err" id="nickerr" aria-live="polite"></span></div>
+    <div class="modes">${card("lite", 1)}${card("full", 2)}</div>
+    <div class="samples"><span class="mono">Samples</span><button class="go sm" data-sample="lite">Lite　軽量版のサンプル</button><button class="go sm" data-sample="full">Complete　完全版のサンプル</button></div>
+    ${(() => { const L = loadLast(); return L ? `<div class="samples"><span class="mono">Last result</span><button class="go sm" id="openlast">${esc(L.nick)} — ${MODE_EN[L.mode]}（${esc(L.date || "")}）の結果を開く</button></div>` : ""; })()}
+  </section>
+  <section class="sec">${shead(2, "Seven Domains", "7つの領域、21の軸")}<div class="gallery">${tiles}</div></section>
+  <footer class="foot mono"><span>© ${new Date().getFullYear()} Map of Thought</span><span>Answers stay in this browser</span><span>${HAS_CLAUDE ? "Commentary written by Claude on your account" : "Commentary written by your own Claude"}</span></footer>`;
+  if ($("#openlast")) $("#openlast").onclick = () => { const L = loadLast(); if (!L) return;
+    result = compute(L.mode, L.answers, L.dil, L.free, L.nick); if (L.date) result.date = L.date;
+    lastInput = { answers: L.answers, dil: L.dil, free: L.free }; isSample = false; ai = L.ai || {};
+    aiErr = parts(L.mode).map(([k]) => k).filter(k => !ai[k]); renderResult(); };
+  const getNick = () => { const v = $("#nick").value.trim();
+    if (!v) { $("#nickerr").textContent = "Nameを入力してください。"; $("#nick").focus(); return null; }
+    if (!NAME_RE.test(v)) { $("#nickerr").textContent = "英字（アルファベット）で入力してください。数字・スペース・ . ' - も使えます。"; $("#nick").focus(); return null; }
+    $("#nickerr").textContent = ""; return v; };
+  app.querySelectorAll("[data-start]").forEach(b => b.onclick = () => {
+    const m = b.dataset.start, s = load(m), n = getNick(); if (!n) return;
+    st = s || blank(m, n); st.nick = n; save(); go(st.step || 0);
+  });
+  app.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => { const n = getNick(); if (!n) return; clearSaved(b.dataset.reset); st = blank(b.dataset.reset, n); save(); go(0); });
+  app.querySelectorAll("[data-sample]").forEach(b => b.onclick = () => showSample(b.dataset.sample));
+}
+
+/* ================= 回答 ================= */
+const qPages = () => Math.ceil(modeQ(st.mode).length / PER_PAGE);
+function progressHTML() {
+  const total = MODES[st.mode].maxQ + MODES[st.mode].dil.length;
+  const done = modeQ(st.mode).filter(q => st.answers[q.no] !== undefined).length + Object.keys(st.dil).filter(k => MODES[st.mode].dil.includes(k)).length;
+  const P = qPages(), label = st.step < P ? `Page ${pad(st.step + 1)} / ${pad(P + 2)}` : st.step === P ? "Dilemmas" : "Notes — optional";
+  return `<div class="prog"><div class="prog-row mono"><span>${MODE_EN[st.mode]} — ${label}</span><span>${done} / ${total}</span></div><div class="track"><i style="width:${Math.round(done / total * 100)}%"></i></div></div>`;
+}
+function go(step) {
+  st.step = step; save();
+  $("#topinfo").textContent = st.nick;
+  const P = qPages();
+  if (step < P) renderQPage(step); else if (step === P) renderDilemmas(); else renderFree();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+function renderQPage(p) {
+  const ord = order(st.mode), qs = ord.slice(p * PER_PAGE, (p + 1) * PER_PAGE), sizes = [3, 2, 1, 0, 1, 2, 3];
+  app.innerHTML = `<div class="col">` + progressHTML() + qs.map((q, i) => `
+    <div class="q ${st.answers[q.no] !== undefined ? "done" : ""}" id="q${q.no}"><div class="qn mono">No. ${pad(p * PER_PAGE + i + 1, 3)}</div><p>${esc(q.text)}</p>
+      <div class="scale" role="group" aria-label="${esc(q.text)}"><span class="scale-lbl l">そう思わない</span>
+        <span class="dots">${[-3, -2, -1, 0, 1, 2, 3].map((v, k) => `<button class="dot s${sizes[k]}" style="--c:${v < 0 ? "var(--bar-ink)" : v > 0 ? "var(--shu)" : "var(--muted)"}" data-q="${q.no}" data-v="${v}" aria-pressed="${st.answers[q.no] === v}" aria-label="${LBL[v]}" title="${LBL[v]}"></button>`).join("")}</span>
+        <span class="scale-lbl r">そう思う</span></div></div>`).join("") +
+    `<div class="nav"><button class="btn ghost" id="back">Back　戻る</button><button class="btn" id="next">Next　次へ</button></div></div>`;
+  const ready = () => qs.every(q => st.answers[q.no] !== undefined);
+  $("#next").disabled = !ready();
+  app.querySelectorAll(".dot").forEach(b => b.onclick = () => {
+    const no = +b.dataset.q; st.answers[no] = +b.dataset.v; save();
+    b.parentElement.querySelectorAll(".dot").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("#q" + no).classList.add("done");
+    app.querySelector(".prog").outerHTML = progressHTML();
+    $("#next").disabled = !ready();
+    const nq = qs.find(q => st.answers[q.no] === undefined);
+    if (nq) $("#q" + nq.no).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  });
+  $("#back").onclick = () => p === 0 ? renderIntro() : go(p - 1);
+  $("#next").onclick = () => go(p + 1);
+}
+function renderDilemmas() {
+  const ds = modeDil(st.mode), P = qPages();
+  app.innerHTML = `<div class="col">` + progressHTML() + `<p class="lead-note">どちらにも理由がある問いです。迷っても、近いほうを選んでください。</p>` +
+    ds.map((d, i) => `<div class="dil"><span class="mono">Dilemma ${pad(i + 1)} / ${pad(ds.length)}</span><p>${esc(d.text)}</p><div class="choices">
+      ${["A", "B"].map(c => `<button class="choice" data-d="${d.id}" data-c="${c}" aria-pressed="${st.dil[d.id] === c}">${esc(c === "A" ? d.a : d.b)}</button>`).join("")}</div></div>`).join("") +
+    `<div class="nav"><button class="btn ghost" id="back">Back　戻る</button><button class="btn" id="next">Next　次へ</button></div></div>`;
+  const ready = () => ds.every(d => st.dil[d.id]);
+  $("#next").disabled = !ready();
+  app.querySelectorAll(".choice").forEach(b => b.onclick = () => {
+    st.dil[b.dataset.d] = b.dataset.c; save();
+    b.parentElement.querySelectorAll(".choice").forEach(x => x.setAttribute("aria-pressed", x === b));
+    app.querySelector(".prog").outerHTML = progressHTML();
+    $("#next").disabled = !ready();
+  });
+  $("#back").onclick = () => go(P - 1);
+  $("#next").onclick = () => go(P + 1);
+}
+function renderFree() {
+  const fs = modeFree(st.mode), P = qPages();
+  app.innerHTML = `<div class="col">` + progressHTML() + `<p class="lead-note">任意です。書くほど解説が具体的になります（各400字まで）。書いた内容はClaudeでの解説作成に使われます。</p>` +
+    fs.map((f, i) => `<div class="free"><span class="mono">Note ${pad(i + 1)}</span><label for="${f.id}">${esc(f.text)}</label>
+      <textarea id="${f.id}" maxlength="400" placeholder="空欄のままでも進めます">${esc(st.free[f.id] || "")}</textarea><div class="count mono" id="${f.id}-c">${(st.free[f.id] || "").length} / 400</div></div>`).join("") +
+    `<div class="nav"><button class="btn ghost" id="back">Back　戻る</button><button class="btn shu" id="next">See the result　結果を見る</button></div></div>`;
+  fs.forEach(f => { const t = $("#" + f.id); t.oninput = () => { st.free[f.id] = t.value; $("#" + f.id + "-c").textContent = t.value.length + " / 400"; save(); }; });
+  $("#back").onclick = () => go(P);
+  $("#next").onclick = finish;
+}
+
+/* ================= Claudeへの依頼文 ================= */
+function context(r) {
+  const M = MODES[r.mode];
+  const axes = D.axes.map(a => `${a.id} ${a.dom}｜${a.name}（${a.l} ⇔ ${a.r}）: ${sgn(r.scores[a.id])}${r.mode === "full" ? `／確信度 ${r.conf[a.id]}` : ""}${r.hes.includes(a.id) ? "［迷いあり］" : ""}`).join("\n");
+  const th = m => { const t = TH[m.name]; return `${m.name}（${t.cat}、${t.years}／${t.kw}）近さ${m.score}／一致した軸: ${m.agree.map(a => AX[a].name).join("、") || "なし"}／食い違う軸: ${m.differ.map(a => AX[a].name).join("、") || "なし"}`; };
+  const dil = modeDil(r.mode).map(d => `${d.id} ${d.text} → ${r.dil[d.id] === "A" ? d.a : r.dil[d.id] === "B" ? d.b : "未回答"}`).join("\n");
+  const free = modeFree(r.mode).map(f => `${f.id} ${f.text}\n回答: ${r.free[f.id]?.trim() || "（未記入）"}`).join("\n");
+  return `## 計算結果（${M.label}：選択式${M.maxQ}問・ジレンマ${M.dil.length}問）
+軸スコア（−100〜+100、絶対値20未満は中庸）:
+${axes}
+
+タイプ名の骨格（絶対値の大きい軸）: ${r.topAxes.map(a => `${AX[a].name}: ${pole(a, r.scores[a])}（${sgn(r.scores[a])}）`).join("／")}
+
+総合で近い思想（この順で固定）:
+${r.overall.map((m, i) => `${i + 1}. ${th(m)}`).join("\n")}
+
+最も遠い思想（遠い順）:
+${r.opposites.map((m, i) => `${i + 1}. ${th(m)}`).join("\n")}
+
+領域別で近い思想:
+${D.domains.map(d => `${d}: ${r.domains[d].map(m => m.name).join("、")}`).join("\n")}
+
+内的な緊張（検出済み）:
+${r.tensions.map(t => `- ${t.title}（問い: ${t.note}）`).join("\n") || "なし"}
+
+迷いのある軸: ${r.hes.map(a => AX[a].name).join("、") || "なし"}
+
+ジレンマへの回答:
+${dil}
+
+自由記述:
+${free}`;
+}
+const RULES = `## ルール
+- スコア、近い・遠い思想家の顔ぶれと順位は計算で確定しています。変更・追加・削除しないでください。
+- 本人を褒めたり評価したりせず、落ち着いた言葉で、本人の考えを整理して言語化してください。読み手は本人です。「あなた」と呼びかけてください。
+- 根拠が弱い読み取りには文末に「（推測）」と付けてください。自由記述にない経験を作り話で補わないでください。
+- 政治・宗教については、どの立場にも肩入れせず中立に書いてください。
+- 思想家の説明は高校倫理〜教養書レベルの正確さで。「入口の一冊」は実在が確実な代表作のみ挙げてください。
+- 絶対値20未満の軸は「中庸」として扱ってください。
+- 「愛と関係」の領域は、愛についての考え方として書いてください。恋人や配偶者の有無、恋愛経験を推測したり前提にしたりしないでください。`;
+const head = `あなたは思想史・哲学・宗教学に通じた書き手です。ある人が思想の自己分析診断に回答しました。計算済みの結果をもとに、本人に向けた解説を日本語で書いてください。`;
+function promptLite(r) {
+  return `${head}\n\n${RULES}\n\n${context(r)}\n\n## 出力
+次のJSONだけを返してください。
+{
+ "type_catch": "タイプ名。骨格の上位2軸と総合1位の思想の系統を織り込んだ、20字以内の名詞句（例：自由を手放さない、禅的な実存者）",
+ "type_sub": "副題。最上位の軸の立場を言い換えた一文、35字以内",
+ "summary": "思想の全体像、150〜200字",
+ "key_traits": [{"title": "骨格の軸の立場を10字以内で", "desc": "40字以内の説明"}, 3件、骨格の順],
+ "domain_text": {${D.domains.map(d => `"${d}": "90〜120字"`).join(", ")}},
+ "overall": [{"name": "思想家名（入力どおり）", "similar": "似ている点 60〜90字", "different": "違う点 60〜90字", "book": "入口の一冊（著者・書名）"}, 3件、入力の順],
+ "tensions": [{"title": "検出済みの見出しをそのまま", "text": "解釈 80〜120字"}, 検出数ぶん],
+ "hesitations": [{"axis": "軸名", "text": "迷いの読み取り 60〜100字"}, 迷いのある軸の数ぶん],
+ "deep_questions": ["深掘りのための問い", 4件。自由記述や緊張に触れる具体的な問い]
+}`;
+}
+function promptFullA(r) {
+  return `${head}\nこれは2部構成の前半です。思想の全体像と、領域・軸ごとの読み解きを担当してください。\n\n${RULES}\n\n${context(r)}\n\n## 出力
+次のJSONだけを返してください。
+{
+ "type_catch": "タイプ名。骨格の上位2軸と総合1位の思想の系統を織り込んだ、20字以内の名詞句（例：自由を手放さない、禅的な実存者）",
+ "type_sub": "副題。最上位の軸の立場を言い換えた一文、35字以内",
+ "summary": "思想の全体像、300〜400字。いちばん強く出た立場、それらがどう結びついているか、全体を貫く傾向の順に",
+ "key_traits": [{"title": "骨格の軸の立場を10字以内で", "desc": "50字以内の説明"}, 5件、骨格の順],
+ "domains": {${D.domains.map(d => `"${d}": "250〜350字。領域内の軸どうしの関係、ジレンマや自由記述との対応、近い思想とのつながりに触れる"`).join(", ")}},
+ "axis_notes": {${D.axes.map(a => `"${a.id}": "50〜80字"`).join(", ")}}
+}
+axis_notes は各軸について、スコアと確信度が何を意味するかを具体的に書いてください。確信度が低い軸は、どんな迷い方をしているかを読み取ってください。`;
+}
+function promptFullB(r) {
+  return `${head}\nこれは2部構成の後半です。近い・遠い思想家との比較と、自己分析を深めるための整理を担当してください。\n\n${RULES}\n\n${context(r)}\n\n## 出力
+次のJSONだけを返してください。
+{
+ "overall": [{"name": "思想家名（入力どおり）", "thought": "その思想の要点 100〜140字", "similar": "あなたと似ている点。一致した軸と具体的な回答に触れて 100〜150字", "different": "違う点 100〜150字", "question": "その思想家があなたに投げかけそうな問い 40〜60字", "book": "入口の一冊（著者・書名、一言の説明）"}, 5件、入力の順],
+ "opposites": [{"name": "思想家名（入力どおり）", "why": "なぜ遠いのか。食い違う軸に触れて 80〜120字", "learn": "その思想から学べる視点 60〜100字"}, 3件、入力の順],
+ "tensions": [{"title": "検出済みの見出しをそのまま", "text": "解釈 150〜220字"}, 検出数ぶん],
+ "hesitations": [{"axis": "軸名", "text": "迷いの読み取り 100〜150字"}, 迷いのある軸の数ぶん],
+ "values": [{"value": "回答全体から見える、大切にしている価値（10字以内）", "evidence": "根拠となる回答や記述 50〜80字"}, 3〜5件、大切さの順（推測）],
+ "biases": [{"name": "考えられる思い込みのクセ（例：自己奉仕バイアス）", "evidence": "そう考えた根拠となる回答の組み合わせ 60〜100字", "check": "日常で気づくための問い 30〜50字"}, 2〜3件。断定せず仮説として],
+ "deep_questions": ["深掘りのための問い", 8件。なぜそう思うか／原体験／そうでなかったら／何を優先するか、の4つの切り口を2問ずつ]
+}`;
+}
+
+/* ================= 解説の生成 ================= */
+async function finish() {
+  result = compute(st.mode, st.answers, st.dil, st.free, st.nick);
+  lastInput = { answers: st.answers, dil: st.dil, free: st.free };
+  isSample = false; ai = {}; aiErr = [];
+  if (!HAS_CLAUDE) { aiErr = parts(result.mode).map(([k]) => k); saveLast(); clearSaved(result.mode); renderResult(); return; }
+  await generate();
+}
+function parts(mode) { return mode === "lite" ? [["lite", promptLite]] : [["A", promptFullA], ["B", promptFullB]]; }
+function valid(key, j) {
+  if (!j || typeof j !== "object") return false;
+  if (key === "lite") return !!j.type_catch && Array.isArray(j.overall);
+  if (key === "A") return !!j.type_catch && j.domains && j.axis_notes;
+  return Array.isArray(j.overall) && Array.isArray(j.deep_questions);
+}
+async function generate(onlyKeys) {
+  if (!HAS_CLAUDE) { renderResult(); return; }
+  const todo = parts(result.mode).filter(([k]) => !onlyKeys || onlyKeys.includes(k));
+  const labels = { lite: "解説文", A: "全体像と領域・軸ごとの読み解き", B: "思想家との比較と自己分析の整理" };
+  app.innerHTML = `<div class="analyzing"><figure>${pic("wait", true)}<figcaption class="mono muted">${cap("wait")}</figcaption></figure>
+    <div><span class="mono muted">In progress</span><h2>Writing your<br>portrait.</h2><div class="ja">解説を書いています</div>
+    <p class="small muted">スコアと近い思想家の計算は終わりました。Claudeが解説文を作成しています。${result.mode === "full" ? "1〜3分" : "30秒〜2分"}ほどかかります。</p>
+    <ul class="steps mono">${todo.map(([k]) => `<li id="step-${k}">${labels[k]}</li>`).join("")}</ul>
+    <div><button class="go sm" id="skip">解説なしで結果を見る</button></div></div></div>`;
+  window.scrollTo(0, 0);
+  const ctl = new AbortController();
+  $("#skip").onclick = () => { ctl.abort(); renderResult(); };
+  let sample = null;
+  try { sample = await claude.use("sample"); } catch (e) { sample = null; }
+  if (!sample) { aiErr = todo.map(([k]) => k); renderResult("この画面ではClaudeを呼び出せないため、解説文なしで表示しています。claude.aiでこのページを開くと解説付きになります。", true); return; }
+  aiErr = aiErr.filter(k => !todo.some(([t]) => t === k));
+  let code = null;
+  await Promise.all(todo.map(async ([k, fn]) => {
+    try {
+      const j = await sample.json(fn(result), { signal: ctl.signal, modelTier: "default" });
+      if (!valid(k, j)) throw { code: "invalid_json" };
+      ai[k] = j; const li = $("#step-" + k); if (li) li.className = "ok";
+    } catch (e) { if (e?.code !== "cancelled") { aiErr.push(k); code = code || e?.code; } else aiErr.push(k); }
+  }));
+  if (ctl.signal.aborted) return;
+  saveLast();
+  if (!aiErr.length) { clearSaved(result.mode); renderResult(); return; }
+  const msg = { not_granted: "Claudeの利用が許可されなかったため、解説文の一部またはすべてを表示できません。", rate_limited: "Claudeへの依頼が混み合っています。少し時間をおいて「解説を作り直す」を押してください。", sampling_disabled: "このアカウントではページからClaudeを呼び出せないため、解説文なしで表示しています。" }[code]
+    || "解説文の一部を作れませんでした。「解説を作り直す」を押すと、足りない部分だけを作り直します。";
+  if (aiErr.length < todo.length) clearSaved(result.mode);
+  renderResult(msg, code === "sampling_disabled");
+}
+function showSample(mode) {
+  const S = SAMPLES[mode];
+  isSample = true;
+  result = compute(mode, S.answers, S.dil, S.free, "Sample");
+  result.date = "Sample";
+  ai = S.ai; aiErr = [];
+  renderResult();
+}
+
+/* ================= 結果画面 ================= */
+const A = () => result.mode === "lite" ? (ai.lite || {}) : { ...(ai.A || {}), ...(ai.B || {}) };
+function aiFor(list, name, i) { return (list || []).find(o => o.name === name) || (list || [])[i] || {}; }
+function renderResult(note, noRetry) {
+  const r = result, a = A(), full = r.mode === "full";
+  $("#topinfo").textContent = `${r.nick} — ${MODE_EN[r.mode]}`;
+  const sk = r.topAxes.map(ax => ({ title: pole(ax, r.scores[ax]), desc: `${AX[ax].name} ${sgn(r.scores[ax])}` }));
+  const traits = (a.key_traits?.length ? a.key_traits : sk).slice(0, full ? 5 : 3);
+  const domText = d => full ? a.domains?.[d] : a.domain_text?.[d];
+  let no = 0; const next = () => ++no;
+
+  const axRows = D.domains.map(d => `<div class="axis-dom">${DOM_EN[d]}<span>${esc(d)}</span></div>` + D.axes.filter(x => x.dom === d).map(x => {
+    const s = r.scores[x.id], w = Math.abs(s) / 2;
+    return `<div class="axrow"><div class="axname">${esc(x.name)} ${sgn(s)}${full ? ` · 確信度 ${r.conf[x.id]}` : ""}${r.hes.includes(x.id) ? `<span class="hes">迷い</span>` : ""}</div>
+      <span class="l ${s < -19 ? "on" : "off"}">${esc(x.l)}</span>
+      <div class="bar2" role="img" aria-label="${esc(x.name)} ${sgn(s)}"><i class="${Math.abs(s) >= 50 ? "strong" : Math.abs(s) < 20 ? "weak" : ""}" style="${s >= 0 ? `left:50%;width:${w}%` : `left:${50 - w}%;width:${w}%`}"></i></div>
+      <span class="r ${s > 19 ? "on" : "off"}">${esc(x.r)}</span></div>`;
+  }).join("")).join("");
+
+  const domCards = D.domains.map(d => { const axes = D.axes.filter(x => x.dom === d), im = DOM_IMG[d];
+    return `<div class="dom-card"><figure>${pic(im)}<figcaption class="mono">${esc(IMGS[im].cap[0])}</figcaption></figure><div>
+    <h3>${DOM_EN[d]}<span>${esc(d)}</span></h3>
+    ${full ? "" : `<div class="chips">${axes.map(x => `<span class="chip">${esc(x.name)} <b>${esc(pole(x.id, r.scores[x.id]))}</b> ${sgn(r.scores[x.id])}</span>`).join("")}</div>`}
+    ${domText(d) ? `<p>${esc(domText(d))}</p>` : ""}</div>
+    ${full ? `<div class="axnotes" style="grid-column:1/-1">${axes.map(x => `<div class="axnote"><b>${esc(x.name)}<span class="meta">${esc(Math.abs(r.scores[x.id]) < 20 ? "中庸" : pole(x.id, r.scores[x.id]))} ${sgn(r.scores[x.id])} · 確信度 ${r.conf[x.id]}</span></b><span>${esc(a.axis_notes?.[x.id] || "")}</span></div>`).join("")}</div>` : ""}
+    <div class="near" style="grid-column:1/-1"><span class="h">近い思想</span>${r.domains[d].map(m => `<span><b>${esc(m.name)}</b> <span class="kw">${esc(TH[m.name].kw)}</span></span>`).join("")}</div></div>`; }).join("");
+
+  const ov = r.overall.map((m, i) => { const t = aiFor(a.overall, m.name, i), T = TH[m.name];
+    return `<div class="match"><div class="rank">${pad(i + 1)}</div><div><h3>${esc(m.name)}</h3><div class="meta mono">${esc(T.cat)} · ${esc(T.years)} · Affinity ${m.score}</div>
+      <p class="bio"><span class="kwl">${esc(T.kw)}</span>${esc(T.bio)}</p>
+      <dl class="sd">${t.thought ? `<dt>思想の要点</dt><dd>${esc(t.thought)}</dd>` : ""}
+      ${t.similar ? `<dt>似ている点</dt><dd>${esc(t.similar)}</dd>` : ""}<dt>一致した軸</dt><dd class="calc">${esc(m.agree.map(x => AX[x].name).join("、") || "—")}</dd>
+      ${t.different ? `<dt>違う点</dt><dd>${esc(t.different)}</dd>` : ""}${m.differ.length ? `<dt>食い違う軸</dt><dd class="calc">${esc(m.differ.map(x => AX[x].name).join("、"))}</dd>` : ""}
+      ${t.question ? `<dt>あなたへの問い</dt><dd>${esc(t.question)}</dd>` : ""}${t.book ? `<dt>入口の一冊</dt><dd>${esc(t.book)}</dd>` : ""}</dl></div></div>`; }).join("");
+
+  const opp = r.opposites.map((m, i) => { const t = aiFor(a.opposites, m.name, i), T = TH[m.name];
+    return `<div class="match"><div class="rank far">${pad(i + 1)}</div><div><h3>${esc(m.name)}</h3><div class="meta mono">${esc(T.cat)} · ${esc(T.years)} · Affinity ${m.score}</div>
+      <p class="bio"><span class="kwl">${esc(T.kw)}</span>${esc(T.bio)}</p>
+      <dl class="sd"><dt>食い違う軸</dt><dd class="calc">${esc(m.differ.map(x => AX[x].name).join("、") || "—")}</dd>
+      ${t.why ? `<dt>遠い理由</dt><dd>${esc(t.why)}</dd>` : ""}${t.learn ? `<dt>学べる視点</dt><dd>${esc(t.learn)}</dd>` : ""}</dl></div></div>`; }).join("");
+
+  const tens = r.tensions.map(t => { const x = (a.tensions || []).find(o => o.title === t.title);
+    return `<div class="ten"><h3>${esc(t.title)}</h3><div class="calc mono">${esc(AX[t.a].name)} ${sgn(r.scores[t.a])} × ${esc(AX[t.b].name)} ${sgn(r.scores[t.b])}</div>${x ? `<p>${esc(x.text)}</p>` : ""}<p class="qq">問い：${esc(t.note)}</p></div>`; }).join("")
+    + r.hes.map((ax, i) => { const x = (a.hesitations || []).find(o => o.axis === AX[ax].name) || (a.hesitations || [])[i];
+    return `<div class="ten h"><h3>迷いのある軸：${esc(AX[ax].name)}</h3><div class="calc mono">${esc(AX[ax].l)} ⇔ ${esc(AX[ax].r)}（${sgn(r.scores[ax])}）</div><p>${esc(x?.text || "同じ軸の逆向きの質問の両方に強く賛成しています。")}</p></div>`; }).join("")
+    || `<p class="muted">大きな緊張や迷いは検出されませんでした。</p>`;
+
+  const deepList = a.deep_questions?.length ? `<ol class="deep">${a.deep_questions.map(q => `<li>${esc(q)}</li>`).join("")}</ol>` : "";
+  const people = thinkersIn(r).map(t => `<div class="person"><b>${esc(t.name)}</b><span class="meta mono">${esc(t.cat)} · ${esc(t.years)}</span><p><span class="kw">${esc(t.kw)}</span>　${esc(t.bio)}</p></div>`).join("");
+  const logRows = modeQ(r.mode).map(q => `<tr><td class="n">Q${q.no}</td><td>${esc(q.text)}</td><td class="a">${LBL[r.ans[q.no]] ?? "—"}</td></tr>`).join("")
+    + modeDil(r.mode).map(d => `<tr><td class="n">${d.id}</td><td>${esc(d.text)}</td><td class="a">${esc(r.dil[d.id] === "A" ? d.a : r.dil[d.id] === "B" ? d.b : "—")}</td></tr>`).join("");
+
+  const secMap = `<section class="sec">${shead(next(), "The Map", "21の軸でみた位置")}${axRows}
+    <p class="legend">中央が中庸、端が±100。絶対値50以上を朱、20未満を薄く表示しています。「迷い」は、同じ軸の逆向きの質問の両方に強く賛成した軸です。${full ? "確信度は、同じ軸の8問への答えがどれだけ揃っているかを示します。" : ""}</p></section>`;
+  const band = `<figure class="band">${pic("band")}<figcaption class="capbar mono"><span>${esc(IMGS.band.cap[0])} — ${esc(IMGS.band.cap[1])}</span><span>${esc(IMGS.band.cap[2])}</span></figcaption></figure>`;
+  const secDom = `<section class="sec">${shead(next(), "Seven Domains", "7つの領域で読み解く")}${domCards}</section>`;
+  const secNear = `<section class="sec">${shead(next(), "Kindred Minds", `総合して近い思想 上位${r.overall.length}`)}<p class="lead">${D.thinkers.length}件の思想家・思想・宗教から、あなたとの近さ（Affinity、0〜100の目安）を計算しました。思想家の立場の設定には解釈の幅があります。</p>${ov}</section>`;
+  const secFar = `<section class="sec">${shead(next(), "Distant Minds", "あなたから最も遠い思想 3")}<p class="lead">自分と反対の立場を知ると、自分の考えの輪郭がはっきりします。深掘りの「そうでなかったら」の相手にも使えます。</p>${opp}</section>`;
+  const secTen = `<section class="sec">${shead(next(), "Tensions", "考えが引っ張り合っているところ")}${tens}
+    ${!full && deepList ? `<div class="subh" style="margin-top:30px">Questions<span>深掘りのための問い</span></div>${deepList}` : ""}</section>`;
+  const secVal = full && a.values?.length ? `<section class="sec">${shead(next(), "Values &amp; Blind Spots", "大切にしている価値と、思い込みのクセ")}
+    <p class="lead">回答全体からの読み取りです。どちらも仮説なので、当てはまるかどうかは深掘りの対話で確かめてください。</p>
+    <div class="subh">Values<span>大切にしている価値（推測）</span></div><div class="vals">${a.values.map((v, i) => `<div class="val"><span class="mono">${pad(i + 1)}</span><b>${esc(v.value)}</b><span>${esc(v.evidence)}</span></div>`).join("")}</div>
+    ${a.biases?.length ? `<div class="subh">Blind Spots<span>考えられる思い込みのクセ（仮説）</span></div>${a.biases.map(b => `<div class="ten h"><h3>${esc(b.name)}</h3><p>${esc(b.evidence)}</p><p class="qq">気づくための問い：${esc(b.check)}</p></div>`).join("")}` : ""}</section>` : "";
+  const secQ = full && deepList ? `<section class="sec">${shead(next(), "Questions", "自分に問いかけたいこと")}${deepList}</section>` : "";
+  const secOut = `<section class="sec export">${shead(next(), "Take It With You", "結果を持ち出して、深掘りする")}
+    <label class="check"><input type="checkbox" id="incfree" checked> 自由記述の回答をPDFとテキストに含める</label>
+    <div class="row"><button class="btn shu" id="pdf">Save PDF　PDFを保存</button><button class="btn ghost" id="copytxt">結果をテキストでコピー</button><button class="btn ghost" id="copyprompt">深掘り用プロンプトをコピー</button></div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <textarea class="copybox" id="copybox" hidden readonly aria-label="コピー用テキスト"></textarea>
+    <ol class="howto"><li><span class="mono">Step 01</span>PDFを保存する（または結果をテキストでコピーする）</li><li><span class="mono">Step 02</span>ChatGPTやClaudeで新しいチャットを開き、PDFを添付する</li><li><span class="mono">Step 03</span>深掘り用プロンプトを貼り付けて送信する。AIが1問ずつ、価値・原体験・反実仮想・優先順位・思い込みのクセの順に掘り下げます</li></ol>
+    <details><summary>登場した思想家の人物解説（${thinkersIn(r).length}件）</summary><div class="people">${people}</div></details>
+    <details><summary>全回答の記録を見る</summary><div class="log-wrap"><table class="log"><tbody>${logRows}</tbody></table></div></details>
+    <div class="row"><button class="go sm plain" id="again">← Back to top　トップに戻る</button></div></section>`;
+
+  app.innerHTML = `
+  <section class="res-cover"><div class="txt">
+    <div class="who mono">${isSample ? `<span class="badge">Sample — 架空の回答者</span>` : `<span>${esc(r.nick)}</span>`}<span>${MODE_EN[r.mode]} Edition</span>${isSample ? "" : `<span>${esc(r.date)}</span>`}</div>
+    <div class="en">Portrait of Thought — ${esc(r.nick)}</div>
+    <h1>${esc(a.type_catch || sk.map(x => x.title).slice(0, 2).join("、"))}</h1>
+    ${a.type_sub ? `<div class="sub">${esc(a.type_sub)}</div>` : ""}
+    ${a.summary ? `<p>${esc(a.summary)}</p>` : ""}
+    <div class="traits">${traits.map(t => `<div><b>${esc(t.title)}</b><span>${esc(t.desc)}</span></div>`).join("")}</div>
+    ${note ? `<div class="note-box"><span>${esc(note)}</span>${!noRetry && aiErr.length && HAS_CLAUDE ? `<button class="btn ghost sm" id="regen">解説を作り直す</button>` : ""}</div>` : ""}
+    ${manualPanel()}
+  </div><figure>${pic("cover", true)}<figcaption class="mono muted">${cap("cover")}</figcaption></figure></section>
+  ${secMap}${band}${secDom}${secNear}${secFar}${secTen}${secVal}${secQ}${secOut}`;
+  window.scrollTo(0, 0);
+  if ($("#regen")) $("#regen").onclick = () => generate(aiErr.slice());
+  bindManual();
+  $("#pdf").onclick = makePdf;
+  $("#copytxt").onclick = () => copyText(resultText(), "結果をコピーしました。");
+  $("#copyprompt").onclick = () => copyText(DEEP_PROMPT, "深掘り用プロンプトをコピーしました。");
+  $("#again").onclick = renderIntro;
+}
+function status(t) { $("#status").textContent = t; }
+
+/* ================= 解説文の手動作成（Claudeアプリとのコピー＆貼り付け） ================= */
+const PART_LABEL = { lite: "解説文", A: "前半：全体像と、領域・軸ごとの読み解き", B: "後半：思想家との比較と、自己分析の整理" };
+function manualPanel() {
+  if (HAS_CLAUDE || isSample || !result) return "";
+  const ps = parts(result.mode), left = ps.filter(([k]) => !ai[k]);
+  if (!left.length) return "";
+  return `<div class="manual" id="manual"><h3>Claudeで解説文をつける</h3>
+    <p>スコアと近い思想家は、この端末で計算済みです。タイプ名や思想家との比較などの解説文は、お使いのClaude（アプリまたはclaude.ai）に書いてもらいます。</p>
+    <ol class="msteps"><li>「依頼文をコピー」を押す</li><li>Claudeで新しいチャットを開き、貼り付けて送信する</li><li>返ってきた回答をすべてコピーし、下の欄に貼り付けて「読み込む」を押す</li></ol>
+    ${ps.length > 1 ? `<p>完全版は2回に分けて依頼します。それぞれ別のチャットで送ってください。</p>` : ""}
+    ${ps.map(([k]) => `<div class="part${ai[k] ? " done" : ""}" data-part="${k}"><b>${ps.length > 1 ? esc(PART_LABEL[k]) : "解説文"}</b>
+      ${ai[k] ? "" : `<div class="row"><button class="btn shu sm" data-mcopy="${k}">依頼文をコピー</button></div>
+      <textarea data-mpaste="${k}" placeholder="Claudeの回答をここに貼り付け" aria-label="Claudeの回答（${esc(PART_LABEL[k])}）"></textarea>
+      <div class="row"><button class="btn ghost sm" data-mload="${k}">読み込む</button></div><div class="merr" data-merr="${k}" aria-live="polite"></div>`}</div>`).join("")}
+    <p class="small muted">依頼文には、あなたの回答と自由記述が含まれます。送る先はあなた自身のClaudeだけです。</p></div>`;
+}
+function parseReply(t) {
+  t = String(t || "").replace(/```(?:json)?/gi, "");
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
+}
+function bindManual() {
+  const box = $("#manual"); if (!box) return;
+  const fn = Object.fromEntries(parts(result.mode));
+  box.querySelectorAll("[data-mcopy]").forEach(b => b.onclick = async () => {
+    const k = b.dataset.mcopy, t = fn[k](result), err = box.querySelector(`[data-merr="${k}"]`);
+    try { await navigator.clipboard.writeText(t); err.textContent = "依頼文をコピーしました。Claudeに貼り付けて送信してください。"; }
+    catch (e) { const ta = box.querySelector(`[data-mpaste="${k}"]`); ta.value = t; ta.focus(); ta.select(); err.textContent = "自動でコピーできませんでした。欄に依頼文を入れたので、全選択してコピーしてください（貼り付け前に欄を空にしてください）。"; }
+  });
+  box.querySelectorAll("[data-mload]").forEach(b => b.onclick = () => {
+    const k = b.dataset.mload, j = parseReply(box.querySelector(`[data-mpaste="${k}"]`).value), err = box.querySelector(`[data-merr="${k}"]`);
+    if (!valid(k, j)) { err.textContent = "読み込めませんでした。Claudeの回答を最初の { から最後の } まで、すべて貼り付けてください。"; return; }
+    ai[k] = j; aiErr = aiErr.filter(x => x !== k); saveLast();
+    const y = window.scrollY; renderResult(); window.scrollTo(0, aiErr.length ? y : 0);
+  });
+}
+async function copyText(t, ok) {
+  try { await navigator.clipboard.writeText(t); status(ok); $("#copybox").hidden = true; }
+  catch (e) { const b = $("#copybox"); b.hidden = false; b.value = t; b.focus(); b.select(); status("自動でコピーできませんでした。下の欄が選択されているので、コピーしてください。"); }
+}
+
+/* ================= テキスト版 ================= */
+function resultText() {
+  const r = result, a = A(), full = r.mode === "full", inc = $("#incfree")?.checked !== false;
+  const L = [];
+  L.push(`【Map of Thought 診断結果】${r.nick} さん／${MODES[r.mode].label}／${r.date}`);
+  if (a.type_catch) L.push("タイプ：" + a.type_catch + (a.type_sub ? "　―　" + a.type_sub : ""));
+  if (a.summary) L.push("", a.summary);
+  L.push("", "■ 21軸のスコア（−100〜+100。−は左極、+は右極）");
+  D.axes.forEach(x => L.push(`${x.dom}｜${x.name}（${x.l} ⇔ ${x.r}）：${sgn(r.scores[x.id])}${full ? `／確信度 ${r.conf[x.id]}` : ""}${r.hes.includes(x.id) ? "［迷い］" : ""}${full && a.axis_notes?.[x.id] ? "\n　" + a.axis_notes[x.id] : ""}`));
+  L.push("", "■ 領域別の整理");
+  D.domains.forEach(d => { L.push(`［${d}］${(full ? a.domains?.[d] : a.domain_text?.[d]) || ""}`); L.push("　近い思想：" + r.domains[d].map(m => m.name).join("、")); });
+  L.push("", "■ 総合して近い思想");
+  r.overall.forEach((m, i) => { const t = aiFor(a.overall, m.name, i), T = TH[m.name];
+    L.push(`${i + 1}. ${m.name}（${T.cat}、${T.years}）近さ${m.score}`, `　人物：${T.bio}`);
+    if (t.thought) L.push("　思想の要点：" + t.thought); if (t.similar) L.push("　似ている点：" + t.similar); if (t.different) L.push("　違う点：" + t.different);
+    if (t.question) L.push("　あなたへの問い：" + t.question); if (t.book) L.push("　入口の一冊：" + t.book); });
+  L.push("", "■ 最も遠い思想");
+  r.opposites.forEach((m, i) => { const t = aiFor(a.opposites, m.name, i), T = TH[m.name];
+    L.push(`${i + 1}. ${m.name}（${T.cat}、${T.years}）近さ${m.score}`, `　人物：${T.bio}`, `　食い違う軸：${m.differ.map(x => AX[x].name).join("、") || "—"}`);
+    if (t.why) L.push("　遠い理由：" + t.why); if (t.learn) L.push("　学べる視点：" + t.learn); });
+  L.push("", "■ 内的な緊張と迷い");
+  r.tensions.forEach(t => { const x = (a.tensions || []).find(o => o.title === t.title); L.push("・" + t.title + (x ? "：" + x.text : ""), "　問い：" + t.note); });
+  r.hes.forEach((ax, i) => { const x = (a.hesitations || []).find(o => o.axis === AX[ax].name) || (a.hesitations || [])[i]; L.push("・迷い：" + AX[ax].name + (x ? "：" + x.text : "")); });
+  if (a.values?.length) { L.push("", "■ 大切にしている価値（推測）"); a.values.forEach((v, i) => L.push(`${i + 1}. ${v.value}：${v.evidence}`)); }
+  if (a.biases?.length) { L.push("", "■ 考えられる思い込みのクセ（仮説）"); a.biases.forEach(b => L.push(`・${b.name}：${b.evidence}`, `　気づくための問い：${b.check}`)); }
+  if (a.deep_questions?.length) { L.push("", "■ 深掘りのための問い"); a.deep_questions.forEach((q, i) => L.push(`${i + 1}. ${q}`)); }
+  L.push("", "■ 全回答");
+  modeQ(r.mode).forEach(q => L.push(`Q${q.no}［${AX[q.ax].name}］${q.text}：${LBL[r.ans[q.no]] ?? "—"}`));
+  modeDil(r.mode).forEach(d => L.push(`${d.id} ${d.text}：${r.dil[d.id] === "A" ? d.a : r.dil[d.id] === "B" ? d.b : "—"}`));
+  if (inc) { L.push("", "■ 自由記述"); modeFree(r.mode).forEach(f => L.push(`${f.id} ${f.text}`, "　" + (r.free[f.id]?.trim() || "（未記入）"))); }
+  return L.join("\n");
+}
+
+/* ================= PDF ================= */
+function loadScript(src) { return new Promise((ok, ng) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ng; document.head.appendChild(s); }); }
+async function b64(url) { const buf = await (await fetch(url)).arrayBuffer(); let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+let pdfReady = null;
+function preparePdf() {
+  return pdfReady ??= (async () => {
+    if (!window.pdfMake) await loadScript("vendor/pdfmake.min.js").catch(() => loadScript("https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js"));
+    const [r, b, s] = await Promise.all(["fonts/JP-Regular.otf", "fonts/JP-Bold.otf", "fonts/JP-Serif.otf"].map(b64));
+    pdfMake.vfs = { "r.otf": r, "b.otf": b, "s.otf": s };
+    pdfMake.fonts = { JP: { normal: "r.otf", bold: "b.otf", italics: "r.otf", bolditalics: "b.otf" }, Serif: { normal: "s.otf", bold: "s.otf", italics: "s.otf", bolditalics: "s.otf" } };
+  })().catch(e => { pdfReady = null; throw e; });
+}
+// フォントにない文字（絵文字など）は〓に置き換える
+function safe(v) {
+  if (typeof v === "string") { let o = ""; for (const ch of v) o += (ch === "\n" || CHARSET.has(ch)) ? ch : "〓"; return o; }
+  if (Array.isArray(v)) return v.map(safe);
+  if (v && typeof v === "object") { const o = {}; for (const k in v) o[k] = typeof v[k] === "function" ? v[k] : safe(v[k]); return o; }
+  return v;
+}
+function docDef() {
+  const r = result, a = A(), full = r.mode === "full", inc = $("#incfree")?.checked !== false;
+  const INK = "#1f2a44", SHU = "#c8553d", MUTED = "#6b7280", LINE = "#d9d4c7", WASH = "#f4f2ec";
+  const W = 505;
+  const rule = (c = LINE, w = .6) => ({ canvas: [{ type: "line", x1: 0, y1: 0, x2: W, y2: 0, lineColor: c, lineWidth: w }] });
+  const head = (eb, t) => [{ text: eb, color: SHU, fontSize: 8.5, characterSpacing: 2 }, { text: t, style: "h2" }, { ...rule(LINE, .8), margin: [0, 0, 0, 10] }];
+  const sk = r.topAxes.map(ax => ({ title: pole(ax, r.scores[ax]), desc: `${AX[ax].name} ${sgn(r.scores[ax])}` }));
+  const traits = (a.key_traits?.length ? a.key_traits : sk).slice(0, full ? 5 : 3);
+  const kv = (rows) => ({ table: { widths: [62, "*"], body: rows.map(([k, v, muted]) => [{ text: k, color: SHU, fontSize: 8.8 }, { text: v, fontSize: muted ? 8 : 9, color: muted ? MUTED : INK, lineHeight: 1.45 }]) },
+    layout: { hLineWidth: (i) => i === 0 ? 0 : .4, vLineWidth: () => 0, hLineColor: () => LINE, paddingTop: () => 3, paddingBottom: () => 3, paddingLeft: () => 0 } });
+  const bioBox = T => ({ table: { widths: ["*"], body: [[{ stack: [{ text: T.kw, fontSize: 7.8, color: MUTED }, { text: T.bio, fontSize: 8.8, lineHeight: 1.45 }], fillColor: WASH, margin: [6, 4, 6, 4] }]] }, layout: "noBorders", margin: [0, 2, 0, 5] });
+  const content = [];
+
+  // 表紙
+  content.push({ text: `${r.nick} さんの思想のかたち`, color: SHU, fontSize: 9.5, characterSpacing: 2, margin: [0, 120, 0, 8] });
+  content.push({ text: a.type_catch || sk.map(x => x.title).slice(0, 2).join("、"), font: "Serif", fontSize: 26, lineHeight: 1.25, margin: [0, 0, 0, 10] });
+  if (a.type_sub) content.push({ table: { widths: [3, "*"], body: [[{ text: "", fillColor: SHU }, { text: a.type_sub, font: "Serif", fontSize: 13, margin: [8, 1, 0, 1] }]] }, layout: "noBorders" });
+  if (a.summary) content.push({ text: a.summary, fontSize: full ? 10 : 10.5, lineHeight: 1.6, margin: [0, 24, 0, 0] });
+  const tcols = traits.map(t => ({ stack: [{ canvas: [{ type: "line", x1: 0, y1: 0, x2: full ? 92 : 160, y2: 0, lineColor: INK, lineWidth: 1.6 }] }, { text: t.title, font: "Serif", fontSize: full ? 10 : 11, margin: [0, 6, 0, 2] }, { text: t.desc, fontSize: 8, color: MUTED }] }));
+  content.push({ columns: tcols, columnGap: full ? 10 : 12, margin: [0, 22, 0, 0] });
+  content.push({ text: `${MODES[r.mode].label}：選択式${MODES[r.mode].maxQ}問・ジレンマ${MODES[r.mode].dil.length}問・自由記述${MODES[r.mode].free.length}問による整理です。診断は優劣や正解を示すものではなく、自分の考えを言葉にするための地図です。スコアと近い思想家は計算で決まり、解説文はAIが作成しています。思想家の立場の設定には解釈の幅があります。`, fontSize: 7.5, color: MUTED, absolutePosition: { x: 45, y: 762 }, width: W });
+
+  // 思想マップ
+  const chart = [];
+  D.domains.forEach(d => {
+    chart.push({ text: d, font: "Serif", color: SHU, fontSize: 9.5, margin: [0, 2, 0, -1] });
+    D.axes.filter(x => x.dom === d).forEach(x => {
+      const s = r.scores[x.id], w = Math.abs(s) / 100 * 95, col = Math.abs(s) >= 50 ? SHU : INK;
+      chart.push({ columns: [
+        { text: x.l, width: 140, alignment: "right", fontSize: 8.5, bold: s < -19, color: s < -19 ? INK : MUTED, margin: [0, 4.5, 0, 0] },
+        { width: 200, stack: [{ text: `${x.name} ${sgn(s)}${full ? `・確信度 ${r.conf[x.id]}` : ""}${r.hes.includes(x.id) ? "　迷い" : ""}`, fontSize: 6.5, color: r.hes.includes(x.id) ? SHU : MUTED, alignment: "center" },
+          { canvas: [{ type: "rect", x: 5, y: 1, w: 190, h: 8, r: 4, color: WASH }, { type: "rect", x: s >= 0 ? 100 : 100 - w, y: 1, w: Math.max(w, .1), h: 8, r: 4, color: col, fillOpacity: Math.abs(s) < 20 ? .35 : 1 }, { type: "line", x1: 100, y1: -1, x2: 100, y2: 11, lineColor: MUTED, lineWidth: .6 }] }] },
+        { text: x.r, width: "*", fontSize: 8.5, bold: s > 19, color: s > 19 ? INK : MUTED, margin: [0, 4.5, 0, 0] }], columnGap: 8, margin: [0, 0, 0, 0] });
+    });
+  });
+  content.push({ stack: [...head("01　思想マップ", "21の軸でみた位置"), { text: "中央が中庸、左右の端が±100。絶対値50以上を朱色、20未満は薄く表示。「迷い」は同じ軸の逆向きの質問の両方に強く賛成した軸です。" + (full ? "確信度は、同じ軸の8問への答えがどれだけ揃っているかを示します。" : ""), fontSize: 7.5, color: MUTED, margin: [0, -4, 0, 2] }, ...chart], pageBreak: "before" });
+
+  // 領域別
+  const doms = D.domains.map(d => { const axes = D.axes.filter(x => x.dom === d), txt = full ? a.domains?.[d] : a.domain_text?.[d];
+    const st = [{ ...rule(LINE, .5), margin: [0, 4, 0, 4] }, { text: d, font: "Serif", fontSize: 12.5, margin: [0, 0, 0, 3] }];
+    if (!full) st.push({ text: axes.map(x => `${x.name}：${pole(x.id, r.scores[x.id])} ${sgn(r.scores[x.id])}`).join("　／　"), fontSize: 8, color: MUTED, margin: [0, 0, 0, 3] });
+    if (txt) st.push({ text: txt, fontSize: 9.3, lineHeight: 1.45, margin: [0, 0, 0, 4] });
+    if (full) st.push({ table: { widths: [92, "*"], body: axes.map(x => [{ stack: [{ text: x.name, fontSize: 9, bold: true }, { text: `${Math.abs(r.scores[x.id]) < 20 ? "中庸" : pole(x.id, r.scores[x.id])} ${sgn(r.scores[x.id])}`, fontSize: 7.5, color: MUTED }, { text: `確信度 ${r.conf[x.id]}${r.hes.includes(x.id) ? "・迷い" : ""}`, fontSize: 7.5, color: r.conf[x.id] === "低" ? SHU : MUTED }] }, { text: a.axis_notes?.[x.id] || "", fontSize: 8.8, lineHeight: 1.4 }]) },
+      layout: { hLineWidth: () => .3, vLineWidth: () => 0, hLineColor: () => LINE, paddingTop: () => 3, paddingBottom: () => 3, paddingLeft: () => 0 }, margin: [0, 0, 0, 4] });
+    st.push({ text: [{ text: "この領域で近い思想　", color: SHU }, ...r.domains[d].flatMap(m => [{ text: m.name, bold: true }, { text: `（${TH[m.name].kw}）　`, color: MUTED }])], fontSize: 8.3, margin: [0, 2, 0, 6] });
+    return { stack: st, unbreakable: !full };
+  });
+  content.push({ stack: [...head("02　領域別の整理", "7つの領域で読み解く"), ...doms], pageBreak: "before" });
+
+  // 近い思想
+  const ovs = r.overall.map((m, i) => { const t = aiFor(a.overall, m.name, i), T = TH[m.name], rows = [];
+    if (t.thought) rows.push(["思想の要点", t.thought]);
+    if (t.similar) rows.push(["似ている点", t.similar]);
+    rows.push(["一致した軸", m.agree.map(x => AX[x].name).join("、") || "—", true]);
+    if (t.different) rows.push(["違う点", t.different]);
+    if (m.differ.length) rows.push(["食い違う軸", m.differ.map(x => AX[x].name).join("、"), true]);
+    if (t.question) rows.push(["あなたへの問い", t.question]);
+    if (t.book) rows.push(["入口の一冊", t.book]);
+    return { columns: [{ text: String(i + 1), font: "Serif", fontSize: 24, color: SHU, width: 26 }, { width: "*", stack: [
+      { text: [{ text: m.name, font: "Serif", fontSize: 13.5 }, { text: `　${T.cat}・${T.years}・近さ ${m.score}`, fontSize: 7.8, color: MUTED }] }, bioBox(T), kv(rows)] }],
+      margin: [0, 4, 0, 12], unbreakable: true }; });
+  content.push({ stack: [...head("03　近い思想家・思想", `総合して近い思想 上位${r.overall.length}`), { text: `${D.thinkers.length}件の思想家・思想・宗教から、あなたとの近さを計算しました。「近さ」は0〜100の目安です。`, fontSize: 8.3, color: MUTED, margin: [0, 0, 0, 8] }, ...ovs], pageBreak: "before" });
+
+  // 遠い思想
+  const opps = r.opposites.map((m, i) => { const t = aiFor(a.opposites, m.name, i), T = TH[m.name], rows = [["食い違う軸", m.differ.map(x => AX[x].name).join("、") || "—", true]];
+    if (t.why) rows.push(["遠い理由", t.why]); if (t.learn) rows.push(["学べる視点", t.learn]);
+    return { stack: [{ text: [{ text: `${i + 1}　`, color: MUTED }, { text: m.name, font: "Serif", fontSize: 12.5 }, { text: `　${T.cat}・${T.years}・近さ ${m.score}`, fontSize: 7.8, color: MUTED }] }, bioBox(T), kv(rows)], margin: [0, 2, 0, 10], unbreakable: true }; });
+  content.push({ stack: [...head("04　遠い思想家・思想", "あなたから最も遠い思想 3"), { text: "自分と反対の立場を知ると、自分の考えの輪郭がはっきりします。深掘りの「そうでなかったら」の相手にも使えます。", fontSize: 8.3, color: MUTED, margin: [0, 0, 0, 8] }, ...opps], pageBreak: full ? "before" : undefined, margin: full ? 0 : [0, 10, 0, 0] });
+
+  // 緊張・価値・思い込み・問い
+  const box = (title, sub, body, q, color) => ({ table: { widths: [3, "*"], body: [[{ text: "", fillColor: color }, { stack: [{ text: title, font: "Serif", fontSize: 10.5 }, sub ? { text: sub, fontSize: 7.6, color: MUTED, margin: [0, 1, 0, 3] } : {}, body ? { text: body, fontSize: 9, lineHeight: 1.45 } : {}, q ? { text: q, font: "Serif", fontSize: 9, margin: [0, 4, 0, 0] } : {}], fillColor: WASH, margin: [8, 6, 6, 6] }]] }, layout: "noBorders", margin: [0, 0, 0, 8], unbreakable: true });
+  const tens = r.tensions.map(t => { const x = (a.tensions || []).find(o => o.title === t.title); return box(t.title, `${AX[t.a].name} ${sgn(r.scores[t.a])} × ${AX[t.b].name} ${sgn(r.scores[t.b])}`, x?.text, "問い：" + t.note, SHU); })
+    .concat(r.hes.map((ax, i) => { const x = (a.hesitations || []).find(o => o.axis === AX[ax].name) || a.hesitations?.[i]; return box("迷いのある軸：" + AX[ax].name, `${AX[ax].l} ⇔ ${AX[ax].r}（${sgn(r.scores[ax])}）`, x?.text || "同じ軸の逆向きの質問の両方に強く賛成しています。", null, INK); }));
+  const sec5 = [...head("05　内的な緊張と迷い", "考えが引っ張り合っているところ"), { text: "矛盾は欠点ではなく、思想がまだ動いている場所です。深掘りの出発点になります。", fontSize: 8.3, color: MUTED, margin: [0, 0, 0, 8] }, ...(tens.length ? tens : [{ text: "大きな緊張や迷いは検出されませんでした。", fontSize: 9.5 }])];
+  if (full && a.values?.length) {
+    sec5.push({ text: "大切にしている価値（推測）", font: "Serif", fontSize: 12, margin: [0, 10, 0, 6] });
+    a.values.forEach((v, i) => sec5.push({ table: { widths: [2, "*"], body: [[{ text: "", fillColor: INK }, { stack: [{ text: `${i + 1}. ${v.value}`, font: "Serif", fontSize: 10.5 }, { text: v.evidence, fontSize: 8.8, color: "#46506a", lineHeight: 1.4 }], margin: [8, 1, 0, 1] }]] }, layout: "noBorders", margin: [0, 0, 0, 6], unbreakable: true }));
+  }
+  if (full && a.biases?.length) {
+    sec5.push({ text: "考えられる思い込みのクセ（仮説）", font: "Serif", fontSize: 12, margin: [0, 10, 0, 6] });
+    a.biases.forEach(b => sec5.push(box(b.name, null, b.evidence, "気づくための問い：" + b.check, INK)));
+  }
+  if (a.deep_questions?.length) sec5.push({ stack: [{ text: "深掘りのための問い", font: "Serif", fontSize: 12, margin: [0, 10, 0, 4] }, { ol: a.deep_questions, fontSize: 9.3, lineHeight: 1.45 }], unbreakable: true });
+  sec5.push({ text: "このPDFと巻末の深掘り用プロンプトをAIに渡すと、これらの問いから対話を始められます。", fontSize: 8.3, color: MUTED, margin: [0, 8, 0, 0] });
+  content.push({ stack: sec5, pageBreak: "before" });
+
+  // 人物と思想の解説
+  const ppl = thinkersIn(r).map(T => ({ stack: [{ text: [{ text: T.name, font: "Serif", fontSize: 10.5 }, { text: `　${T.cat}・${T.years}`, fontSize: 7.6, color: MUTED }] }, { text: T.kw, fontSize: 7.8, color: SHU, margin: [0, 1, 0, 1] }, { text: T.bio, fontSize: 8.6, lineHeight: 1.4 }], margin: [0, 0, 0, 7], unbreakable: true }));
+  content.push({ stack: [...head("06　人物と思想の解説", "このレポートに登場した思想家・思想"), { text: "近い思想・領域別の思想・遠い思想として登場した順に並べています。", fontSize: 8.3, color: MUTED, margin: [0, 0, 0, 8] }, ...ppl], pageBreak: "before" });
+
+  // 回答ログ
+  const body = [[{ text: "No", color: MUTED }, { text: "軸", color: MUTED }, { text: "質問", color: MUTED }, { text: "回答", color: MUTED }]]
+    .concat(modeQ(r.mode).map(q => [{ text: "Q" + q.no, color: MUTED }, { text: AX[q.ax].name, color: MUTED }, q.text, LBL[r.ans[q.no]] ?? "—"]))
+    .concat(modeDil(r.mode).map(d => [{ text: d.id, color: MUTED }, { text: "ジレンマ", color: MUTED }, d.text, r.dil[d.id] === "A" ? d.a : r.dil[d.id] === "B" ? d.b : "—"]));
+  const log = [...head("07　回答ログ", "全回答"), { table: { headerRows: 1, widths: [24, 44, "*", 70], body }, fontSize: 7, lineHeight: 1.2, layout: { hLineWidth: () => .3, vLineWidth: () => 0, hLineColor: () => LINE, paddingTop: () => 1, paddingBottom: () => 1, paddingLeft: () => 2, paddingRight: () => 2 } }];
+  if (inc) { log.push({ text: "自由記述", font: "Serif", fontSize: 11, margin: [0, 12, 0, 4] }); modeFree(r.mode).forEach(f => log.push({ stack: [{ text: f.id + "　" + f.text, fontSize: 8, color: MUTED }, { text: r.free[f.id]?.trim() || "（未記入）", fontSize: 9, margin: [0, 1, 0, 6] }], unbreakable: true })); }
+  content.push({ stack: log, pageBreak: "before" });
+
+  // 深掘り用プロンプト
+  content.push({ stack: [...head("付録　深掘り用プロンプト", "AIと自己分析を深めるために"), { text: "ChatGPTやClaudeの新しいチャットにこのPDFを添付し、以下の文章を貼り付けて送信してください。", fontSize: 8.3, color: MUTED, margin: [0, 0, 0, 8] }, ...DEEP_PROMPT.split("\n").map(l => l.startsWith("### ") ? { text: l.slice(4), bold: true, fontSize: 8.8, margin: [0, 5, 0, 1] } : l.startsWith("## ") ? { text: l.slice(3), font: "Serif", fontSize: 10.5, margin: [0, 8, 0, 2] } : { text: l || " ", fontSize: 8, lineHeight: 1.35 })], pageBreak: "before" });
+
+  const label = `Map of Thought　${MODE_EN[r.mode]} Edition（${MODES[r.mode].label}）`;
+  return safe({ pageSize: "A4", pageMargins: [45, 52, 45, 50], content, defaultStyle: { font: "JP", fontSize: 9.5, color: INK, lineHeight: 1.35 },
+    styles: { h2: { font: "Serif", fontSize: 16, margin: [0, 2, 0, 6] } },
+    header: () => safe({ columns: [{ text: label, fontSize: 7.5, color: MUTED }, { text: isSample ? "サンプル（架空の回答者）" : `${r.nick} さん　${r.date}`, fontSize: 7.5, color: isSample ? SHU : INK, alignment: "right" }], margin: [45, 24, 45, 0] }),
+    footer: (p, n) => safe({ text: `${p} / ${n}`, alignment: "center", fontSize: 7, color: MUTED, margin: [0, 18, 0, 0] }),
+    info: { title: `Map of Thought ${MODE_EN[r.mode]} ${r.nick}` } });
+}
+function fileName() {
+  const n = result.nick.replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 20) || "noname";
+  return isSample ? `Map_of_Thought_${MODE_EN[result.mode]}_Sample.pdf` : `Map_of_Thought_${MODE_EN[result.mode]}_${n}_${new Date().toISOString().slice(0, 10)}.pdf`;
+}
+async function makePdf() {
+  const btn = $("#pdf"); btn.disabled = true;
+  try {
+    if (!HAS_CLAUDE) { await savePdfLocal(); return; }
+    const dl = await claude.use("downloads");
+    if (!dl) { status("この画面ではファイルを保存できません。「結果をテキストでコピー」を使ってください。"); return; }
+    status("PDFを作成しています（初回はフォントの読み込みに数秒かかります）…");
+    await preparePdf();
+    const blob = await new Promise((ok, ng) => { try { pdfMake.createPdf(docDef()).getBlob(ok); } catch (e) { ng(e); } });
+    status("保存の確認画面を表示しています…");
+    await dl.save({ filename: fileName(), data: blob });
+    status("PDFを保存しました。");
+  } catch (e) {
+    status(e?.code === "declined" ? "保存を取りやめました。" : e?.code ? "PDFを保存できませんでした（" + e.code + "）。「結果をテキストでコピー」も使えます。" : "PDFを作成できませんでした。通信状態を確認して、もう一度押してください。");
+  } finally { btn.disabled = false; }
+}
+
+async function savePdfLocal() {
+  status("PDFを作成しています（初回はフォントの読み込みに数秒かかります）…");
+  await preparePdf();
+  const blob = await new Promise((ok, ng) => { try { pdfMake.createPdf(docDef()).getBlob(ok); } catch (e) { ng(e); } });
+  const name = fileName(), file = new File([blob], name, { type: "application/pdf" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); status("共有シートを開きました。「ファイルに保存」を選ぶとiPadに残せます。"); }
+    catch (e) { status(e?.name === "AbortError" ? "保存を取りやめました。" : "共有できませんでした。もう一度押してください。"); }
+    return;
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  status("PDFを保存しました。");
+}
+
+renderIntro();
+try { if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js").catch(() => {}); } catch (e) {}
+</script>
+
+</body></html>
